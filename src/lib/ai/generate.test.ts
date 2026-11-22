@@ -83,6 +83,37 @@ describe("generateJson", () => {
     expect(ohne.websucheGenutzt).toBe(false);
   });
 
+  describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
+    const nutzung = { eingabe: 1000, ausgabe: 200 };
+
+    it("reicht die verbrauchten Tokens durch", async () => {
+      const a = await generateJson("anthropic", anfrage, skript({ text: "{}", nutzung }));
+      expect(a.nutzung).toEqual(nutzung);
+    });
+
+    it("auch bei abgeschnittener Antwort — bezahlt ist sie trotzdem", async () => {
+      const a = await generateJson("anthropic", anfrage, skript({ ende: "abgeschnitten", nutzung }));
+      expect(a.nutzung).toEqual(nutzung);
+    });
+
+    it("hängt den Verbrauch an den Fehler, wenn die Antwort unbrauchbar war", async () => {
+      await expect(
+        generateJson("anthropic", anfrage, skript({ text: "gar kein JSON", nutzung })),
+      ).rejects.toMatchObject({ art: "ungueltige-antwort", nutzung });
+    });
+
+    it("hängt den Verbrauch an die Ablehnung", async () => {
+      await expect(
+        generateJson("anthropic", anfrage, skript({ ende: "abgelehnt", nutzung })),
+      ).rejects.toMatchObject({ art: "abgelehnt", nutzung });
+    });
+
+    it("lokale Anbieter melden keinen Verbrauch", async () => {
+      const a = await generateJson("ollama", anfrage, skript({ text: "{}" }));
+      expect(a.nutzung).toBeUndefined();
+    });
+  });
+
   it("lässt Fehler des Adapters unverändert durch", async () => {
     const kaputt: AiAdapter = async () => {
       throw new AiError("nicht-erreichbar", "Ollama nicht erreichbar.");

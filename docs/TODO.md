@@ -33,14 +33,32 @@ umgewandelt:
 **Umwandeln:** je Modell EIN Dokument (Handbuch vor Operator-Handbuch, Text vor
 Scan, mehr Seiten zuerst); Schaltpläne, Regeln, Teilekataloge, Duplikate und
 zweite Fassungen nicht. Weg: in der App, Modellseite → „Handbuch auswerten" →
-**Claude genau (Sonnet)** — bester Stand aus dem LOTR-Vergleich oben, gemessen
-≈ $0,01 je Seite.
+**Claude genau (Sonnet)** — bester Stand aus dem LOTR-Vergleich oben. Gemessen
+≈ $0,0098 je Seite mit Text-Layer (LOTR), ≈ $0,006 je Seite beim Scan
+(Twilight Zone); die Schätzung je Dokument steht in `_katalog.csv`
+(`kosten_schaetzung`).
 
 | Charge | Was | Dokumente | Seiten | ≈ Kosten |
 |---|---|---|---|---|
-| 1 | Modelle mit Maschinen in der App (130 von 201) | 130 | 12.204 | $120 |
-| 2 | Weitere mit Text-Layer (moderne Stern/JJP) | 89 | 9.563 | $94 |
-| 3 | Legacy-Scans | 212 | 12.287 | $120 |
+| **1a** | **Erster Lauf** — Modelle mit Maschinen in der App, die meisten Besitzer zuerst | 96 | 6.587 | **$44** |
+| 1b | Rest der Modelle mit Maschinen | 25 | 4.414 | $36 |
+| 2 | Weitere mit Text-Layer (moderne Stern/JJP) | 87 | 9.281 | $91 |
+| 3 | Legacy-Scans | 212 | 12.287 | $74 |
+
+**Erster Lauf höchstens $50** (Frank, 2026-11-22): geplant auf $44, damit
+10 % Luft für Schätzfehler bleibt. Liste in Reihenfolge mit laufender Summe:
+`input/manuals/_lauf-1.csv` (Spalten `erledigt` und `echte_kosten_usd` beim
+Durchgehen nachführen). Erreicht die echte Summe $50, aufhören — der Rest
+rückt in 1b. 1a deckt 156 der 180 Besitzer-Zuordnungen in Charge 1.
+Nicht in 1a:
+- **Modelle, die schon Faktentabellen haben** — nicht neu umwandeln. Im
+  Katalog `vorhanden in der App (privat)` (die Spalte heißt so, auch wenn ein
+  Teil schon öffentlich ist). Stand Prod 2026-11-22: 18 Einträge, 6 davon
+  öffentlich (u. a. LOTR, King Kong Pro); 6 private von Frank → am 2026-11-22
+  per SQL auf öffentlich gestellt (nach Vorschau + go); 6 private von Averell Lee (Alien LE/Std,
+  Ghostbusters Premium, F-14, Indiana Jones, T2) → seine Entscheidung.
+- **11 PDFs über 50 MB** (Grenze der App), z. B. JJP The Hobbit 74 MB — bleiben
+  vorerst liegen (Frank). Im Katalog `offen (über 50 MB, erst teilen)`.
 
 **Entschieden (Frank, 2026-11-22):**
 - **Sichtbarkeit öffentlich** — beim Auswerten unter „Erweiterte Optionen"
@@ -76,8 +94,16 @@ zweite Fassungen nicht. Weg: in der App, Modellseite → „Handbuch auswerten" 
 - **Art bei Legacy-Scans** vor Charge 3 per Seite 2–3 prüfen: die Stichprobe
   (20 Zeilen, Spiel 20/20 richtig) fand ein „Handbuch", das in Wahrheit
   Schaltpläne ist (Zaccaria Time Machine).
-- Ein **Batch-Skript**, das ohne App direkt in die produktive DB schreibt, ist
-  eine eigene Entscheidung (Plan → E2E-Probe → go), nicht Teil dieses Plans.
+- **Lauf-Skript** `npm run handbuch:lauf` (Plan:
+  docs/superpowers/specs/2026-11-22-handbuch-lauf-design.md) — lokal, ohne das
+  300-s-Limit der Route, mit Kostenbremse (`lib/lauf-budget.ts`, echte Tokens
+  aus der KI-Schnittstelle). **E2E-Probe bestanden** (2026-11-22, $0,39):
+  Budget-Halt, Fortsetzen, Familien-Sprung, Einträge öffentlich am Modell.
+  **Aber die Schätzung ist zu niedrig:** Fireball (10 S.) $0,13 statt $0,06,
+  Gorgar (12 S.) $0,26 statt $0,07 — kleine Operator-Handbücher sind fast nur
+  Tabellen, die Ausgabe-Tokens dominieren. $50 reichen damit für deutlich
+  weniger als 96 Dokumente. Vorschlag vor der Production-Vorschau: die Bremse
+  kalibriert sich im Lauf (Schätzung × bisheriges Ist/Schätz-Verhältnis).
 
 ## Umgesetzt 11/2026 (Stand 2026-11-21)
 

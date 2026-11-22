@@ -223,6 +223,46 @@ describe("Auto-Eskalation", () => {
   });
 });
 
+describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
+  const n = (eingabe: number, ausgabe: number) => ({ eingabe, ausgabe });
+  const nutzungIm = (events: { type: string }[], typ: string) =>
+    (events.find((e) => e.type === typ) as { nutzung?: unknown } | undefined)?.nutzung;
+
+  it("summiert alle Aufrufe eines Laufs ins done-Event", async () => {
+    generateJson
+      .mockResolvedValueOnce(antwort(mitSpulen([]), { nutzung: n(100, 10) }))
+      .mockResolvedValueOnce(antwort(mitSpulen([zeile("1")]), { nutzung: n(300, 30) }));
+
+    expect(nutzungIm(await lauf({ provider: "auto" }), "done")).toEqual(n(400, 40));
+  });
+
+  it("zählt bezahlte, aber unbrauchbare und abgeschnittene Pakete mit", async () => {
+    generateJson
+      .mockRejectedValueOnce(
+        Object.assign(new AiError("ungueltige-antwort", "kaputt"), { nutzung: n(50, 5) }),
+      )
+      .mockResolvedValueOnce(antwort(null, { abgeschnitten: true, nutzung: n(70, 7) }));
+
+    // Zwei Pakete: ein Text-PDF über der Paketgrenze wäre aufwendig — der
+    // Sonnet-Nachlauf bei „auto" ruft das Modell ebenfalls zweimal.
+    expect(nutzungIm(await lauf({ provider: "auto" }), "done")).toEqual(n(120, 12));
+  });
+
+  it("trägt den Verbrauch auch im Fehler-Event, wenn der Lauf abbricht", async () => {
+    generateJson.mockRejectedValue(
+      Object.assign(new AiError("abgelehnt", "Die Verarbeitung wurde abgelehnt."), {
+        nutzung: n(90, 9),
+      }),
+    );
+    expect(nutzungIm(await lauf(), "error")).toEqual(n(90, 9));
+  });
+
+  it("ohne gemeldeten Verbrauch bleibt das Feld leer", async () => {
+    generateJson.mockResolvedValue(antwort(mitSpulen([zeile("1")])));
+    expect(nutzungIm(await lauf(), "done")).toBeUndefined();
+  });
+});
+
 describe("Normalisierung im KI-Pfad", () => {
   it("füllt zu kurze Zeilen auf und sagt es im Fortschritt", async () => {
     // Genau der Fall, an dem die KI-Antwort vor der Vereinheitlichung

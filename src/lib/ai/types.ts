@@ -26,6 +26,10 @@ export type AiAnfrage = {
   zweck?: string;
 };
 
+/** Verbrauchte Tokens — nur Claude meldet sie. Gebraucht für die Kostenbremse
+    im Handbuch-Lauf (scripts/handbuch-lauf.mts, lib/lauf-budget.ts). */
+export type AiNutzung = { eingabe: number; ausgabe: number };
+
 export type AiAntwort = {
   /** Geparstes JSON — der Aufrufer prüft die Form mit seinem eigenen zod-Schema. */
   json: unknown;
@@ -37,6 +41,8 @@ export type AiAntwort = {
    * Guide bricht ab. Diese Entscheidung gehört dem Aufrufer.
    */
   abgeschnitten: boolean;
+  /** Verbrauch dieser Anfrage, auch wenn die Antwort abgeschnitten war. */
+  nutzung?: AiNutzung;
 };
 
 export type AiFehlerArt =
@@ -50,6 +56,9 @@ export type AiFehlerArt =
 export class AiError extends Error {
   readonly art: AiFehlerArt;
   readonly userMessage: string;
+  /** Verbrauch, wenn das Modell geantwortet hatte, die Antwort aber nicht
+      taugte (abgelehnt, unbrauchbar) — bezahlt ist sie trotzdem. */
+  nutzung?: AiNutzung;
 
   constructor(art: AiFehlerArt, userMessage: string, ursache?: unknown) {
     super(userMessage);
@@ -70,6 +79,7 @@ export type AiRohantwort = {
   model: string;
   ende: "fertig" | "abgeschnitten" | "abgelehnt" | "pausiert";
   websucheGenutzt?: boolean;
+  nutzung?: AiNutzung;
 };
 
 export type AiAdapter = (anfrage: AiAnfrage) => Promise<AiRohantwort>;

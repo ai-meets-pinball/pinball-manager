@@ -2,7 +2,13 @@ import { anthropicAdapter } from "@/lib/ai/anthropic";
 import { mlxAdapter } from "@/lib/ai/mlx";
 import { ollamaAdapter } from "@/lib/ai/ollama";
 import type { AiProvider } from "@/lib/ai/provider";
-import { AiError, type AiAdapter, type AiAnfrage, type AiAntwort } from "@/lib/ai/types";
+import {
+  AiError,
+  type AiAdapter,
+  type AiAnfrage,
+  type AiAntwort,
+  type AiRohantwort,
+} from "@/lib/ai/types";
 
 export {
   AiError,
@@ -11,6 +17,7 @@ export {
   type AiAntwort,
   type AiDokument,
   type AiFehlerArt,
+  type AiNutzung,
   type AiRohantwort,
 } from "@/lib/ai/types";
 
@@ -42,6 +49,13 @@ function adapterFuer(provider: AiProvider): AiAdapter {
   return (anfrage) => anthropicAdapter(provider, anfrage);
 }
 
+/** Ein Fehler NACH der Antwort des Modells — die Antwort ist bezahlt, also
+    trägt der Fehler den Verbrauch mit (Kostenbremse im Handbuch-Lauf). */
+function mitNutzung(fehler: AiError, roh: AiRohantwort): AiError {
+  if (roh.nutzung) fehler.nutzung = roh.nutzung;
+  return fehler;
+}
+
 /** JSON aus dem Antworttext lösen, falls das Modell es umrahmt hat. */
 export function sliceJson(text: string): string {
   const start = text.indexOf("{");
@@ -64,12 +78,12 @@ export async function generateJson(
   const roh = await adapter(anfrage);
 
   if (roh.ende === "abgelehnt") {
-    throw new AiError("abgelehnt", "Die Verarbeitung wurde abgelehnt.");
+    throw mitNutzung(new AiError("abgelehnt", "Die Verarbeitung wurde abgelehnt."), roh);
   }
   if (roh.ende === "pausiert") {
-    throw new AiError(
-      "sonstiges",
-      "Die Websuche dauerte zu lange. Bitte erneut versuchen.",
+    throw mitNutzung(
+      new AiError("sonstiges", "Die Websuche dauerte zu lange. Bitte erneut versuchen."),
+      roh,
     );
   }
 
@@ -81,6 +95,7 @@ export async function generateJson(
       model: roh.model,
       websucheGenutzt: roh.websucheGenutzt ?? false,
       abgeschnitten: true,
+      nutzung: roh.nutzung,
     };
   }
 
@@ -88,10 +103,13 @@ export async function generateJson(
   try {
     json = JSON.parse(sliceJson(roh.text));
   } catch (e) {
-    throw new AiError(
-      "ungueltige-antwort",
-      "Antwort konnte nicht ausgewertet werden. Bitte erneut versuchen.",
-      e,
+    throw mitNutzung(
+      new AiError(
+        "ungueltige-antwort",
+        "Antwort konnte nicht ausgewertet werden. Bitte erneut versuchen.",
+        e,
+      ),
+      roh,
     );
   }
 
@@ -100,5 +118,6 @@ export async function generateJson(
     model: roh.model,
     websucheGenutzt: roh.websucheGenutzt ?? false,
     abgeschnitten: false,
+    nutzung: roh.nutzung,
   };
 }

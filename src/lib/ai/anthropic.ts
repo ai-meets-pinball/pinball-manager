@@ -118,6 +118,8 @@ export async function anthropicAdapter(
   ];
 
   let response: Anthropic.Message | undefined;
+  // Verbrauch über alle Fortsetzungen — jede ist eine eigene, bezahlte Anfrage.
+  const nutzung = { eingabe: 0, ausgabe: 0 };
   try {
     for (let i = 0; i < MAX_FORTSETZUNGEN; i++) {
       response = await client.messages
@@ -133,6 +135,8 @@ export async function anthropicAdapter(
         })
         .finalMessage();
 
+      nutzung.eingabe += response.usage.input_tokens;
+      nutzung.ausgabe += response.usage.output_tokens;
       // pause_turn: die Server-Tool-Schleife pausiert — Assistant-Turn
       // anhängen und fortsetzen.
       if (response.stop_reason !== "pause_turn") break;
@@ -151,21 +155,23 @@ export async function anthropicAdapter(
   );
 
   if (response.stop_reason === "refusal") {
-    return { text: "", model, ende: "abgelehnt" };
+    return { text: "", model, ende: "abgelehnt", nutzung };
   }
   if (response.stop_reason === "max_tokens") {
-    return { text: "", model, ende: "abgeschnitten" };
+    return { text: "", model, ende: "abgeschnitten", nutzung };
   }
   if (response.stop_reason === "pause_turn") {
-    return { text: "", model, ende: "pausiert" };
+    return { text: "", model, ende: "pausiert", nutzung };
   }
 
   const textBlock = response.content.find((b) => b.type === "text");
   if (!textBlock || textBlock.type !== "text") {
-    throw new AiError(
+    const fehler = new AiError(
       "ungueltige-antwort",
       "Claude lieferte keinen auswertbaren Text. Bitte erneut versuchen.",
     );
+    fehler.nutzung = nutzung;
+    throw fehler;
   }
 
   return {
@@ -173,5 +179,6 @@ export async function anthropicAdapter(
     model,
     ende: "fertig",
     websucheGenutzt: Boolean(anfrage.websuche),
+    nutzung,
   };
 }

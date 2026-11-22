@@ -6,7 +6,7 @@ import { extractSpaltenBlock } from "@/lib/prompts";
 import { resolvePrompt } from "@/db/queries";
 import { parseFacts } from "@/lib/import-facts";
 import { SONNET_MODEL, type AiProvider } from "@/lib/ai/provider";
-import { AiError, generateJson } from "@/lib/ai/generate";
+import { AiError, generateJson, type AiNutzung } from "@/lib/ai/generate";
 import {
   prepareDocument,
   type Aufbereitung,
@@ -53,8 +53,21 @@ export type ExtractProgress =
       toPage: number;
     }
   | { type: "info"; message: string }
-  | { type: "done"; counts: Record<string, number> }
-  | { type: "error"; error: string };
+  // `nutzung`: verbrauchte Tokens des ganzen Laufs (nur Claude meldet sie) —
+  // die Kostenbremse im Handbuch-Lauf liest sie, der Browser ignoriert sie.
+  | { type: "done"; counts: Record<string, number>; nutzung?: AiNutzung }
+  | { type: "error"; error: string; nutzung?: AiNutzung };
+
+/** Verbrauch eines Laufs, über alle Pakete und Durchgänge. */
+type Verbrauch = { summe?: AiNutzung };
+
+function verbuche(v: Verbrauch, n: AiNutzung | undefined): void {
+  if (!n) return;
+  v.summe = {
+    eingabe: (v.summe?.eingabe ?? 0) + n.eingabe,
+    ausgabe: (v.summe?.ausgabe ?? 0) + n.ausgabe,
+  };
+}
 
 const MAX_BYTES = 50 * 1024 * 1024; // 50 MB (In-Memory-Grenze, vgl. next.config.ts)
 
@@ -141,7 +154,7 @@ function paketPrompt(basis: string, text: string | undefined): string {
 async function* durchgang(
   provider: AiProvider,
   aufbereitung: Aufbereitung,
-  opts: { apiKey?: string; model?: string; prompt: string },
+  opts: { apiKey?: string; model?: string; prompt: string; verbrauch: Verbrauch },
 ): AsyncGenerator<ExtractProgress, ExtractResult[] | "abort"> {
   const teile: ExtractResult[] = [];
   const gesamt = aufbereitung.pakete.length;
@@ -159,6 +172,7 @@ async function* durchgang(
       yield {
         type: "error",
         error: fehlertext(e, "Das PDF konnte nicht aufbereitet werden."),
+        nutzung: opts.verbrauch.summe,
       };
       return "abort";
     }
@@ -173,6 +187,7 @@ async function* durchgang(
         model: opts.model,
         zweck: "Extraktion",
       });
+      verbuche(opts.verbrauch, antwort.nutzung);
       // Abgeschnitten betrifft nur DIESES Paket — überspringen, damit der Rest
       // nicht verloren geht.
       if (antwort.abgeschnitten) {
@@ -194,6 +209,7 @@ async function* durchgang(
         );
       }
     } catch (e) {
+      if (e instanceof AiError) verbuche(opts.verbrauch, e.nutzung);
       // Eine unbrauchbare Antwort kostet nur dieses Paket. Ein Verbindungs-
       // oder Rechteproblem betrifft den ganzen Lauf → abbrechen.
       if (e instanceof AiError && e.art === "ungueltige-antwort") {
@@ -211,7 +227,7 @@ async function* durchgang(
         );
         continue;
       }
-      yield { type: "error", error: e.userMessage };
+      yield { type: "error", error: e.userMessage, nutzung: opts.verbrauch.summe };
       return "abort";
     }
   }
@@ -360,6 +376,7 @@ export async function* extractManualFactsStream(opts: {
       : undefined;
 
   let parsed: ExtractResult;
+  const verbrauch: Verbrauch = {};
 
   if (aufbereitung.zuTextVereinen) {
     // MLX-Scan: die Pakete liefern OCR-Text, der zu EINEM Struktur-Aufruf
@@ -391,6 +408,7 @@ export async function* extractManualFactsStream(opts: {
         apiKey,
         zweck: "Extraktion",
       });
+      verbuche(verbrauch, antwort.nutzung);
       if (antwort.abgeschnitten) {
         yield {
           type: "error",
@@ -424,6 +442,7 @@ export async function* extractManualFactsStream(opts: {
       apiKey,
       model: erstesModell,
       prompt: extractPrompt,
+      verbrauch,
     });
     if (erste === "abort") return;
     parsed = mergeFactResults(erste);
@@ -442,6 +461,7 @@ export async function* extractManualFactsStream(opts: {
         apiKey,
         model: stark,
         prompt: extractPrompt,
+        verbrauch,
       });
       if (zweite === "abort") return;
       parsed = mergeFactResults(zweite);
@@ -452,7 +472,7 @@ export async function* extractManualFactsStream(opts: {
   // vorhandene Fakten NICHT löschen (Replace-Semantik nur bei echtem Ergebnis).
   const present = FACT_TYPES.filter((t) => parsed[t].rows.length > 0);
   if (present.length === 0) {
-    yield { type: "done", counts: {} };
+    yield { type: "done", counts: {}, nutzung: verbrauch.summe };
     return;
   }
 
@@ -460,5 +480,5 @@ export async function* extractManualFactsStream(opts: {
   await upsertModelKnowledge({ userId, ziel, result: parsed, visibility });
   const counts: Record<string, number> = {};
   for (const t of present) counts[t] = parsed[t].rows.length;
-  yield { type: "done", counts };
+  yield { type: "done", counts, nutzung: verbrauch.summe };
 }
