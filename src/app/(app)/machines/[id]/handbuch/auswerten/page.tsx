@@ -2,7 +2,7 @@ import { ManualExtract } from "@/components/manual-extract";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getKiZugang } from "@/db/queries";
-import { availableProviders } from "@/lib/ai/provider";
+import { availableProviders, ollamaModelle } from "@/lib/ai/provider";
 import { modellName } from "@/lib/format";
 import { requireMachineWrite } from "@/lib/session";
 
@@ -40,6 +40,7 @@ export default async function HandbuchAuswertenPage({
           byoErlaubt={ki.byo}
           appErlaubt={kiHandbuch.erlaubt}
           appGrund={kiHandbuch.erlaubt ? undefined : kiHandbuch.grund}
+          ollamaModelle={ollamaModelle()}
         />
       </Card>
     </div>

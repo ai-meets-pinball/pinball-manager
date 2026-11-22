@@ -25,6 +25,7 @@ export function ManualExtract({
   byoErlaubt,
   appErlaubt,
   appGrund,
+  ollamaModelle,
 }: {
   /** An der Maschine oder direkt am Modell eingestiegen. */
   einstieg: HandbuchEinstieg;
@@ -35,6 +36,8 @@ export function ManualExtract({
       Modus gesperrt — mit Grund — und der Abo-Weg ist der Start. */
   appErlaubt: boolean;
   appGrund?: string;
+  /** Ollama-Modelle zur Wahl (nur, wenn mehrere konfiguriert sind). */
+  ollamaModelle?: string[];
 }) {
   const [modus, setModus] = useState<"app" | "abo">(appErlaubt ? "app" : "abo");
 
@@ -83,6 +86,7 @@ export function ManualExtract({
           providers={providers}
           centralKey={centralKey}
           byoErlaubt={byoErlaubt}
+          ollamaModelle={ollamaModelle}
         />
       ) : (
         <ManualJsonImport einstieg={einstieg} />

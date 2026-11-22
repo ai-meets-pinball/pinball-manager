@@ -73,6 +73,7 @@ export function ManualUpload({
   providers,
   centralKey,
   byoErlaubt = true,
+  ollamaModelle,
 }: {
   einstieg: HandbuchEinstieg;
   /** Verfügbare KI-Anbieter (Auswahl, wenn mehrere). */
@@ -80,6 +81,7 @@ export function ManualUpload({
   /** Zentraler Anthropic-Key vorhanden? Sonst BYO-Feld beim Claude-Weg. */
   centralKey: boolean;
   byoErlaubt?: boolean;
+  ollamaModelle?: string[];
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -229,7 +231,12 @@ export function ManualUpload({
           />
         </summary>
         <div className="flex flex-col gap-3 border-t border-[var(--color-border)] px-3 py-3">
-          <AiProviderField providers={providers} centralKey={centralKey} byoErlaubt={byoErlaubt} />
+          <AiProviderField
+            providers={providers}
+            centralKey={centralKey}
+            byoErlaubt={byoErlaubt}
+            ollamaModelle={ollamaModelle}
+          />
 
           <label className="flex items-start gap-2 text-sm text-[var(--color-muted)]">
             <input

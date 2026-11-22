@@ -61,6 +61,15 @@ describe("mergeFactResults", () => {
     expect(m.coils.columns).toEqual(["Sol/No", "Funktion"]);
   });
 
+  it("dieselbe Tabelle aus zwei Paketen in anderer Schreibweise → einmal", () => {
+    const spalten = ["Sol/No", "Funktion", "Typ", "Drive Q", "Wire", "Board"];
+    const m = mergeFactResults([
+      ergebnis({ coils: { columns: spalten, rows: [["#1", "TROUGH UP-KICKER", "", "Q1", "", ""]] } }),
+      ergebnis({ coils: { columns: spalten, rows: [["#1", "Trough Up-Kicker", "26-1200", "Q1", "BRN-BLK", ""]] } }),
+    ]);
+    expect(m.coils.rows).toEqual([["#1", "TROUGH UP-KICKER", "26-1200", "Q1", "BRN-BLK", ""]]);
+  });
+
   it("hält die Tabellenarten auseinander", () => {
     const m = mergeFactResults([
       ergebnis({ coils: { columns: ["Sol/No"], rows: [["1"]] } }),

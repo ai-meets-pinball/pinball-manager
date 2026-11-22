@@ -23,6 +23,27 @@ export type AiProvider = "anthropic" | "auto" | "ollama" | "mlx";
 export const HAIKU_MODEL = () => process.env.ANTHROPIC_HAIKU_MODEL || "claude-haiku-4-5";
 export const SONNET_MODEL = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
 
+/*
+  Ollama-Modelle zur Wahl (Frank 2026-11-21: gpt-oss:120b und nemotron auf dem
+  Mac Studio gegen Claude testen). OLLAMA_MODELS = Komma-Liste, erstes = Vorauswahl;
+  ohne Liste gilt das eine OLLAMA_MODEL wie bisher. Nur für TEXT-PDFs — Scans
+  laufen weiter über OLLAMA_VISION_MODEL (ollama.ts).
+*/
+export function ollamaModelle(): string[] {
+  const liste = (process.env.OLLAMA_MODELS ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return liste.length > 0 ? liste : [process.env.OLLAMA_MODEL || "gemma3:12b"];
+}
+
+/** Das im Formular gewählte Ollama-Modell (Feld „ollamaModell") — nur aus der
+    konfigurierten Liste; sonst undefined = Adapter-Standard. */
+export function resolveOllamaModell(formData: FormData): string | undefined {
+  const raw = String(formData.get("ollamaModell") ?? "");
+  return ollamaModelle().includes(raw) ? raw : undefined;
+}
+
 /** Standard-Anbieter (Vorauswahl). Claude‑Sonnet, außer AI_PROVIDER=ollama|mlx. */
 export function getAiProvider(): AiProvider {
   if (process.env.AI_PROVIDER === "mlx") return "mlx";
@@ -36,11 +57,14 @@ export function anthropicModelFor(provider: AiProvider): string {
   return provider === "auto" ? HAIKU_MODEL() : SONNET_MODEL();
 }
 
-/** Claude-PDF-Seitenlimit je Stufe: Haiku (200k-Kontext) 100, Sonnet (1M) 600.
-    "auto" startet mit Haiku → 100 (die Pakete passen dann auch für den Sonnet-
-    Fallback). Größere Handbücher werden in solche Pakete geteilt (split-pdf.ts). */
+/** Claude-PDF-Seitenlimit je Stufe. Die API erlaubt 100 Seiten (200k-Kontext,
+    Haiku) bzw. 600 (1M, Sonnet) — aber eine Handbuchseite kostet Text PLUS Bild,
+    gemessen ~2.700 Tokens (LOTR, 2026-11-21: 100 Seiten = 272k Tokens → 400).
+    Darum für Haiku 50 Seiten (≈135k + Prompt); die Pakete passen so auch für den
+    Sonnet-Fallback. Größere Handbücher werden in solche Pakete geteilt (split-pdf.ts). */
+export const CLAUDE_TOKENS_JE_SEITE = 2_800;
 export function claudePdfMaxPages(provider: AiProvider): number {
-  return provider === "auto" ? 100 : 600;
+  return provider === "auto" ? 50 : 300;
 }
 
 /*

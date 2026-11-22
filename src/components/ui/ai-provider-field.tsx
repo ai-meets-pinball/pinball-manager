@@ -45,6 +45,7 @@ export function AiProviderField({
   providers,
   centralKey,
   byoErlaubt = true,
+  ollamaModelle,
 }: {
   /** Verfügbare Anbieter (erster = Vorauswahl). */
   providers: AiProvider[];
@@ -53,6 +54,9 @@ export function AiProviderField({
   /** Darf dieser Nutzer einen eigenen Schlüssel mitgeben (lib/ki-zugang:
       nur der Betreiber)? Sonst erscheint statt des Felds ein Hinweis. */
   byoErlaubt?: boolean;
+  /** Mehrere Ollama-Modelle zur Wahl (provider.ts ollamaModelle)? Dann ein
+      Auswahlfeld unter „Lokal (Ollama)". Ohne Prop/mit einem Modell: nichts. */
+  ollamaModelle?: string[];
 }) {
   const [selected, setSelected] = useState<AiProvider>(
     providers[0] ?? "anthropic",
@@ -98,6 +102,26 @@ export function AiProviderField({
 
       {/* Der tatsächlich gewählte Anbieter geht an die Server-Action. */}
       <input type="hidden" name="provider" value={selected} />
+
+      {selected === "ollama" && ollamaModelle && ollamaModelle.length > 1 ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Ollama-Modell</span>
+          <select
+            name="ollamaModell"
+            defaultValue={ollamaModelle[0]}
+            className="w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-fg)] outline-none focus:border-[var(--color-accent)]"
+          >
+            {ollamaModelle.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-[var(--color-muted)]">
+            Gilt für Text-PDFs — gescannte Seiten laufen über das Vision-Modell.
+          </span>
+        </label>
+      ) : null}
 
       {braucheKey ? (
         byoErlaubt ? (

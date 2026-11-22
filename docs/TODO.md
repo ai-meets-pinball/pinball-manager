@@ -9,7 +9,125 @@ Melde-Warnung bleibt rein anzeigend) und **In-Place-Editor + Bearbeitungs-
 Verlauf** (`knowledge_revisions`; Neu-Generierung/Import aktualisiert in place —
 id und Signale bleiben erhalten).
 
-## Umgesetzt 11/2026 (Stand 2026-11-20)
+## Offen: Handbuch-Bestand umwandeln (Stand 2026-11-22)
+
+Franks Handbuch-Sammlung liegt in `input/manuals/` (gitignored — **nie
+committen**, urheberrechtlich geschützt). Am 2026-11-22 geordnet, noch nichts
+umgewandelt:
+
+- **Ordnung:** `Hersteller/Titel (Jahr)/Art - Variante - Sprache.pdf`, 29
+  Hersteller, 401 Spiele; Jahr = erstes Jahr der Spielfamilie (AC/DC LUCI liegt
+  bei AC-DC (2012)). Dazu `_duplikate/` (89 SHA-1-gleiche Kopien, alter Pfad
+  erhalten), `_defekt/` (21 abgeschnittene/leere PDFs), `_Allgemein/`,
+  `_Sonstiges/`. Nichts gelöscht.
+- **`_katalog.csv`** (`;`): je Datei neuer + alter Pfad, SHA-1, Hersteller,
+  Titel, Art, Seiten, Text/Scan, `model_id` (Abgleich gegen `machine_models`),
+  Besitzerzahl, **Charge**, **Umwandlung** (`offen`/`übersprungen`), Datum,
+  Kosten — die letzten drei beim Umwandeln nachführen.
+  **`_umbenennung-2026-11-22.csv`** ist der Rückweg (alt → neu, SHA-1).
+- **Ungeklärt, bewusst liegen gelassen** (Frank): `legacy/Freefall_Manual.pdf`
+  (Gottlieb 1974 oder Stern 1981?), `sip_stern/MTLAB1-compressed.pdf`
+  (Metallica LE?), `sip_stern/WWE-LE-Manual.pdf` und `WWE-PRO-MAN-1.pdf` (kein
+  „WWE Wrestlemania" im Katalog). Ohne Modell, in keiner Charge.
+
+**Umwandeln:** je Modell EIN Dokument (Handbuch vor Operator-Handbuch, Text vor
+Scan, mehr Seiten zuerst); Schaltpläne, Regeln, Teilekataloge, Duplikate und
+zweite Fassungen nicht. Weg: in der App, Modellseite → „Handbuch auswerten" →
+**Claude genau (Sonnet)** — bester Stand aus dem LOTR-Vergleich oben, gemessen
+≈ $0,01 je Seite.
+
+| Charge | Was | Dokumente | Seiten | ≈ Kosten |
+|---|---|---|---|---|
+| 1 | Modelle mit Maschinen in der App (130 von 201) | 130 | 12.204 | $120 |
+| 2 | Weitere mit Text-Layer (moderne Stern/JJP) | 89 | 9.563 | $94 |
+| 3 | Legacy-Scans | 212 | 12.287 | $120 |
+
+**Entschieden (Frank, 2026-11-22):**
+- **Sichtbarkeit öffentlich** — beim Auswerten unter „Erweiterte Optionen"
+  „öffentlich — alle angemeldeten Nutzer" wählen (Standard ist privat).
+- **Spider-Man zusammengefügt:** die 19 englischen Kapitel in Handbuch-
+  Reihenfolge zu `Stern/Spider-Man (2007)/Handbuch.pdf` (162 S., 44,5 MB —
+  knapp unter der 50-MB-Grenze der App; ohne die deutsche Sec3 und ohne die
+  Find-It-In-Front-Fassung mit Umschlag). Die Kapitel bleiben liegen; Rückweg
+  = die neue Datei löschen.
+- **Dubletten-Regel** (`lib/fakten-dubletten.ts`, Vitest): das Problem war
+  größer als gedacht — Sonnet lieferte bei LOTR Spulen, Lampen und Schalter
+  aus beiden Paketen fast vollständig doppelt (Spulen 70 Zeilen für 35
+  Nummern). Zwei Zeilen sind dieselbe, wenn Schlüsselspalten UND Bezeichnung
+  dieselben Wörter tragen (Groß/klein, Satzzeichen, führende Nullen egal, eine
+  Fassung darf in der anderen stecken). Auf das gespeicherte LOTR-Ergebnis
+  angewandt: Spulen 70 → 35, Schalter 144 → 88, Lampen 153 → 84. Was übrig
+  bleibt, sind echte Widersprüche zwischen den Paketen (Schalter 8 einmal
+  „Shooter Lane", einmal „Rt. Button"; „POTD" vs. „Paths of the Dead") — die
+  bleiben bewusst stehen.
+- **Probe Legacy-Scan bestanden** (2026-11-22, E2E-DB, durch die echte Route):
+  Bally Twilight Zone, 164 gescannte Seiten, 12,8 MB, Claude genau,
+  Sichtbarkeit öffentlich. **348 s, 1 Paket, 257k Tokens ein / 41k aus
+  ≈ $0,92** (≈ $0,006 je Seite — Scans sind billiger als das digitale LOTR).
+  Spulen 49 (01–28, 37–44, GI 1–5, 8 Flipper-Spulen), Schalter 88 (Matrix +
+  D1–D8 + F1–F8), Lampen 64, Sicherungen 26, Regeln 109 (mit Gruppe „A.1 01"),
+  Teile 127. Spulentabelle Zeile für Zeile gegen Seite 2 des Scans geprüft:
+  Nummer, Funktion, Typ, Treiber-Transistor und Drahtfarbe stimmen alle;
+  es fehlen nur die Teilenummern (AE-24-900 …), weil die vorgegebenen
+  Spalten keine haben. Keine Dubletten; Eintrag öffentlich; privater Store
+  danach leer. → Charge 3 kann wie geplant laufen.
+
+**Noch offen:**
+- **Art bei Legacy-Scans** vor Charge 3 per Seite 2–3 prüfen: die Stichprobe
+  (20 Zeilen, Spiel 20/20 richtig) fand ein „Handbuch", das in Wahrheit
+  Schaltpläne ist (Zaccaria Time Machine).
+- Ein **Batch-Skript**, das ohne App direkt in die produktive DB schreibt, ist
+  eine eigene Entscheidung (Plan → E2E-Probe → go), nicht Teil dieses Plans.
+
+## Umgesetzt 11/2026 (Stand 2026-11-21)
+
+- **Mac-Studio-Modelle zur Wahl beim Handbuch auswerten** (Frank, 1.91):
+  `OLLAMA_MODELS` (Komma-Liste) → bei „Lokal (Ollama)" ein Modell-Select; die
+  Route nimmt nur konfigurierte Modelle (`resolveOllamaModell`, Vitest). Lange
+  digitale PDFs gehen für Ollama jetzt in **Text-Pakete** an Seitengrenzen
+  (`lib/ai/text-pakete.ts`, ~80k Zeichen, Vitest) statt in EINEN 32k-Aufruf, der
+  ein 200-Seiten-Handbuch stumm abgeschnitten hätte. Scans bleiben beim
+  Vision-Modell (gpt-oss liest keine Bilder).
+  **Vergleich LOTR-Handbuch (211 Seiten, 24,8 MB, Text-Layer), E2E-DB, privater
+  Store danach jeweils leer:**
+  - *Claude günstig (Haiku):* erst **„prompt is too long: 272815 > 200000"** —
+    ein 100-Seiten-Paket kostet Text + Bild, gemessen ~2.700 Tokens/Seite.
+    `claudePdfMaxPages` jetzt 50 (Sonnet 300; Test pinnt das Budget). Danach
+    **195 s**, Spulen 79 / Schalter 122 / Lampen 170 / Sicherungen 26 / Teile 318;
+    Spulentabelle #1–#32 + AUX stimmt gegen das PDF (Teilenummern fehlen, weil
+    die vorgegebenen Spalten keine haben).
+  - *Claude genau (Sonnet 5):* **596 s**, 2 Pakete (die 22-MB-Grenze teilt das
+    24,8-MB-PDF in ~105 Seiten; 328k + 337k Tokens ein, 73k aus). Vollständigste
+    Auswertung: Spulen mit Typ UND Teilenummer, 105 Regeln, 47 Schrauben,
+    33 Gummis. Aber Spulen, Lampen und Schalter kamen aus beiden Paketen fast
+    vollständig doppelt, je anders geschrieben (→ Dubletten-Regel, 2026-11-22).
+  - *gpt-oss:120b:* **721 s**, 9 Pakete, 2 davon unparsebar. Inhalt unbrauchbar:
+    „Spulen" war eine erfundene Inbetriebnahme-Checkliste, dazu Chat-Zeilen
+    („I see you've pasted …", ROT-3-Analyse der kaputten Überschriften-Fonts).
+    Nicht empfohlen.
+  - *nemotron-3.5-super:* der erste Volllauf lief **86 min und lieferte nichts**
+    — ab Paket 5 (Teilelisten) generiert das Modell endlos Zeilen, Ollama hat
+    kein Antwortlimit (`num_predict -1`) und schiebt den Kontext einfach weiter
+    (>150k Tokens für EIN Paket). Daraus die **Antwort-Obergrenze im Adapter**
+    (`OLLAMA_NUM_PREDICT` 12k, `done_reason: "length"` → `ende: "abgeschnitten"`,
+    Vitest): die Extraktion überspringt dann nur dieses Paket. Mit Limit:
+    **1.584 s (26 min)**, 4 von 9 Paketen am Limit (Seiten 89–193); Spulen
+    #1–#32 + AUX richtig (ohne Teilenummern — vorgegebene Spalten), 164 Regeln
+    mit Wertebereich/Default (die beste Regel-Tabelle), 219 Schalter, nur 67
+    Teile (die Teile-Pakete waren die gekappten). Liegengebliebenes PDF des
+    Abbruchs von Hand aus dem Store gelöscht (der Cron hätte es nach 1 h getan).
+  - *qwen3.8:27b (schon auf Falcon):* **2.351 s (39 min)**, ebenfalls 4 von 9
+    Paketen am Limit. Spulen richtig und als einziges lokales Modell MIT
+    Teilenummer in der Typ-Spalte (wie Sonnet); 327 Teile, 240 Lampen, 200
+    Schalter, 103 Regeln — aber die Spulentabelle dreifach (118 Zeilen, je
+    anders geschrieben → Dedupe greift nicht). Dicht-27B war NICHT schneller
+    als das 12B-aktive MoE.
+  - *Fazit:* lokal liefert nur nemotron/qwen brauchbare Tabellen, bei 26–39 min
+    gegen 3–10 min für Claude; die Teile-Pakete bringen beide zum Schleifen.
+    Nächste Hebel, falls lokal weiterverfolgt: größere Pakete für 256K/1M-Modelle
+    (num_ctx je Modell) und eine Dedupe, die Schreibvarianten erkennt.
+  Offen: Haiku 5.5 (1M Kontext, laut API-Referenz günstiger als 4.5) als
+  „günstig"-Modell? Dann passen wieder größere Pakete.
 
 - **Aufräumen nach dem Blob-Umzug** (1.89):
   - **Suche im Fehler-Reiter** (Dirk): ein Feld über Symptom, Kategorie und

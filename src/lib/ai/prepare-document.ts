@@ -7,6 +7,7 @@ import {
   renderPdfPagesToPng,
 } from "@/lib/ai/prepare-pdf";
 import { splitPdfForClaude } from "@/lib/ai/split-pdf";
+import { textPakete } from "@/lib/ai/text-pakete";
 
 /*
   Ein PDF in das übersetzen, was der gewählte Anbieter lesen kann.
@@ -159,16 +160,25 @@ async function lokal(
     );
   }
 
-  // Digitales PDF: der Text steht schon da, ein einziger Aufruf reicht.
+  // Digitales PDF: der Text steht schon da. MLX liest ihn in EINEM Aufruf
+  // (langer Kontext); Ollama (num_ctx 32k) bekommt ihn seitenweise in Paketen
+  // (text-pakete.ts), die Extraktion vereint die Ergebnisse.
   if (vorbereitet.mode === "text") {
     const text = vorbereitet.text;
+    const pakete =
+      provider === "ollama"
+        ? textPakete(text)
+        : [{ text, vonSeite: 1, bisSeite: 1 }];
     return {
       modus: "text",
       seiten: 0,
       zuTextVereinen: false,
-      pakete: [
-        { nummer: 1, vonSeite: 1, bisSeite: 1, laden: async () => ({ text }) },
-      ],
+      pakete: pakete.map((p, i) => ({
+        nummer: i + 1,
+        vonSeite: p.vonSeite,
+        bisSeite: p.bisSeite,
+        laden: async () => ({ text: p.text }),
+      })),
     };
   }
 

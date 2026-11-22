@@ -1,5 +1,6 @@
 import { extractSchema, FACT_TYPES } from "@/lib/validators";
 import { upsertModelKnowledge } from "@/lib/facts-store";
+import { ohneDubletten } from "@/lib/fakten-dubletten";
 import type { HandbuchZiel } from "@/lib/handbuch-ziel";
 import { extractSpaltenBlock } from "@/lib/prompts";
 import { resolvePrompt } from "@/db/queries";
@@ -101,25 +102,21 @@ function emptyResult(): ExtractResult {
   };
 }
 
-/** Faktentabellen mehrerer Pakete zusammenführen: Zeilen anhängen, Duplikate
-    (identische Zeilen, z. B. wiederholte Kopfzeilen) entfernen. */
+/** Faktentabellen mehrerer Pakete zusammenführen: Zeilen anhängen, Dubletten
+    entfernen — wiederholte Kopfzeilen ebenso wie dieselbe Tabelle aus zwei
+    Paketen in anderer Schreibweise (Regel in lib/fakten-dubletten.ts). */
 export function mergeFactResults(parts: ExtractResult[]): ExtractResult {
   const merged = emptyResult();
   for (const t of FACT_TYPES) {
-    const gesehen = new Set<string>();
+    const alle: string[][] = [];
     for (const part of parts) {
       const tab = part[t];
       if (tab.columns.length > 0 && merged[t].columns.length === 0) {
         merged[t].columns = tab.columns;
       }
-      for (const row of tab.rows) {
-        const key = JSON.stringify(row);
-        if (!gesehen.has(key)) {
-          gesehen.add(key);
-          merged[t].rows.push(row);
-        }
-      }
+      alle.push(...tab.rows);
     }
+    merged[t].rows = ohneDubletten(t, merged[t].columns, alle);
   }
   return merged;
 }
@@ -279,6 +276,8 @@ export async function* extractManualFactsStream(opts: {
   apiKey?: string;
   /** Hohe Detailstufe: Seiten hochauflösend als Bilder an Sonnet (nur Claude). */
   highDetail?: boolean;
+  /** Gewähltes Ollama-Modell (provider.ts ollamaModelle) — nur für Text-PDFs. */
+  ollamaModell?: string;
 }): AsyncGenerator<ExtractProgress> {
   const {
     userId,
@@ -289,6 +288,7 @@ export async function* extractManualFactsStream(opts: {
     provider,
     apiKey,
     highDetail,
+    ollamaModell,
   } = opts;
 
   if (!attest) {
@@ -351,7 +351,13 @@ export async function* extractManualFactsStream(opts: {
   });
 
   // Hohe Detailstufe geht immer an Sonnet, unabhängig von der Anbieter-Wahl.
-  const erstesModell = highDetail ? SONNET_MODEL() : undefined;
+  // Bei Ollama zählt das gewählte Modell nur für Text — gescannte Seiten gehen
+  // an das Vision-Modell (gpt-oss & Co. lesen keine Bilder).
+  const erstesModell = highDetail
+    ? SONNET_MODEL()
+    : provider === "ollama" && aufbereitung.modus === "text"
+      ? ollamaModell
+      : undefined;
 
   let parsed: ExtractResult;
 

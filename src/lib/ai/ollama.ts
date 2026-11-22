@@ -25,6 +25,23 @@ const VISION_MODEL = process.env.OLLAMA_VISION_MODEL || TEXT_MODEL;
 export const OLLAMA_URL = BASE_URL;
 export const OLLAMA_VISION_MODEL_ID = VISION_MODEL;
 
+/* Kontextfenster je Aufruf — gilt für alle Modelle sicher (Text-Pakete in
+   text-pakete.ts sind darauf zugeschnitten). */
+export const OLLAMA_NUM_CTX = 32768;
+/* Obergrenze je ANTWORT. Ohne sie generiert ein Modell in einer Wiederholungs-
+   schleife endlos — Ollama kennt kein Limit (num_predict -1) und schiebt den
+   Kontext einfach weiter (nemotron, LOTR 2026-11-21: 50 min und >150k Tokens
+   für EIN Paket, ohne Ende in Sicht). 12k Tokens reichen für die größte echte
+   Tabelle eines 80k-Zeichen-Pakets (Sonnet brauchte ~10k je 24 Seiten) und
+   passen mit dem Paket-Prompt in num_ctx. Wer ans Limit läuft, ist
+   „abgeschnitten" — die Extraktion überspringt dann nur dieses Paket. */
+export const OLLAMA_NUM_PREDICT = 12_288;
+
+/** Ollamas done_reason → unser Ende: „length" heißt Limit erreicht. */
+export function ollamaEnde(doneReason: string | undefined): "fertig" | "abgeschnitten" {
+  return doneReason === "length" ? "abgeschnitten" : "fertig";
+}
+
 type OllamaJsonArgs = {
   system?: string;
   prompt: string;
@@ -58,7 +75,7 @@ export async function ollamaJson({
   schema,
   images,
   model,
-}: OllamaJsonArgs): Promise<string> {
+}: OllamaJsonArgs): Promise<{ text: string; ende: "fertig" | "abgeschnitten" }> {
   const client = new Ollama({ host: BASE_URL });
   const hatBilder = Boolean(images && images.length > 0);
 
@@ -77,14 +94,16 @@ export async function ollamaJson({
     think: false,
     stream: true,
     keep_alive: "5m",
-    options: { temperature: 0, num_ctx: 32768 },
+    options: { temperature: 0, num_ctx: OLLAMA_NUM_CTX, num_predict: OLLAMA_NUM_PREDICT },
   });
 
   let content = "";
+  let doneReason: string | undefined;
   for await (const part of iterator) {
     content += part.message?.content ?? "";
+    if (part.done) doneReason = part.done_reason;
   }
-  return content;
+  return { text: content, ende: ollamaEnde(doneReason) };
 }
 
 /*
@@ -102,14 +121,14 @@ export const ollamaAdapter: AiAdapter = async (anfrage) => {
   }
   const model = anfrage.model ?? (dok?.art === "bilder" ? VISION_MODEL : TEXT_MODEL);
   try {
-    const text = await ollamaJson({
+    const { text, ende } = await ollamaJson({
       system: anfrage.system,
       prompt: anfrage.prompt,
       schema: anfrage.schema,
       images: dok?.art === "bilder" ? dok.bilder : undefined,
       model,
     });
-    return { text, model, ende: "fertig" };
+    return { text, model, ende };
   } catch (e) {
     throw new AiError(fehlerArt(e), ollamaErrorMessage(e), e);
   }

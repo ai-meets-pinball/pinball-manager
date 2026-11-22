@@ -1,4 +1,4 @@
-import { resolveProvider } from "@/lib/ai/provider";
+import { resolveOllamaModell, resolveProvider } from "@/lib/ai/provider";
 import {
   extractManualFactsStream,
   type ExtractProgress,
@@ -54,6 +54,7 @@ export async function handbuchStreamAntwort(opts: {
     ? String(formData.get("apiKey") ?? "").trim() || undefined
     : undefined;
   const highDetail = formData.get("highDetail") === "on";
+  const ollamaModell = provider === "ollama" ? resolveOllamaModell(formData) : undefined;
   const rohSicht = String(formData.get("visibility") ?? "");
   const visibility: "privat" | "club" | "oeffentlich" =
     rohSicht === "club" || rohSicht === "oeffentlich" ? rohSicht : "privat";
@@ -74,6 +75,7 @@ export async function handbuchStreamAntwort(opts: {
           provider,
           apiKey,
           highDetail,
+          ollamaModell,
         })) {
           send(ev);
         }

@@ -91,7 +91,8 @@ Match Play/OPDB (`MATCHPLAY_API_KEY`, optional — der Modell-Katalog kommt aus 
 Der KI-Anbieter ist umschaltbar (`AI_PROVIDER`): Claude bleibt Standard, optional
 laufen die drei KI-Funktionen (Handbuch-Extraktion, Troubleshooting-Guide,
 Wartungs-Import) über ein **lokales** Ollama-Modell (`OLLAMA_BASE_URL`,
-`OLLAMA_MODEL`, `OLLAMA_VISION_MODEL`). Das ist nur lokal/self-hosted sinnvoll —
+`OLLAMA_MODEL`, `OLLAMA_VISION_MODEL`; mehrere Text-Modelle zur Wahl über
+`OLLAMA_MODELS`). Das ist nur lokal/self-hosted sinnvoll —
 `localhost` ist von Vercel aus nicht erreichbar — und der Guide entsteht dann
 ohne Websuche. Details siehe [`.env.example`](.env.example).
 
