@@ -135,3 +135,25 @@ erst nach der Veröffentlichung — es gibt bewusst keine vorgelagerte Freigabe.
 
 **Supporter**:
 Globale Rolle mit Nur-Lese-Einblick in Club-Daten, ohne jede Änderungsbefugnis.
+
+## Umfragen
+
+**Umfrage**:
+Eine Befragungsrunde mit Titel, Fragen, Einladungstext und Laufzeit. Eine
+spätere Runde ist eine neue Umfrage (Kopie der alten). Lebenszyklus: Entwurf →
+läuft → beendet.
+_Avoid_: Review, Survey, Fragebogen (als Entitätsname)
+
+**Frage**:
+Ein Schritt einer Umfrage mit einer Art: Einzelauswahl, Mehrfachauswahl, Skala,
+Bewertung (je in einer früheren Mehrfachauswahl gewählter Option) oder Freitext.
+
+**Teilnahme**:
+Eine eingeladene Person in einer Umfrage — mit persönlichem Link, Status
+(offen / angefangen / fertig) und Einladungs-/Erinnerungsdatum. Ein **Testlauf**
+ist die Teilnahme des Admins im Entwurf; sie zählt nirgends.
+_Avoid_: Teilnehmer (für die Entität), Response
+
+**Antwort**:
+Der Wert einer Teilnahme zu einer Frage. Anonym ist die Auswertung, nicht die
+Datenbank — dort hängt die Antwort an der Teilnahme, damit man sie ändern kann.

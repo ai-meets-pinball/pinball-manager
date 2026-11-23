@@ -6,6 +6,7 @@ import {
   Activity,
   Boxes,
   Building2,
+  ClipboardList,
   FileStack,
   Layers,
   Mail,
@@ -45,6 +46,7 @@ const TABS = [
     icon: Megaphone,
     exact: false,
   },
+  { href: "/admin/umfragen", label: "Umfragen", icon: ClipboardList, exact: false },
   { href: "/admin/mails", label: "Mail-Protokoll", icon: Send, exact: false },
   {
     href: "/admin/whatsapp",

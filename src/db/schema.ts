@@ -797,6 +797,111 @@ export const mailLog = pgTable("mail_log", {
   gesendetAm: timestamp("gesendet_am").notNull().defaultNow(),
 });
 
+/* ── Umfragen ─────────────────────────────────────────────────────────────── */
+/*
+  Nutzer-Feedback mit persönlichem Link (Spec:
+  docs/superpowers/specs/2026-11-23-umfragen-design.md). Eine Umfrage hat
+  Fragen; jede eingeladene Person eine Teilnahme mit unerratbarem Token
+  (/u/<token>, ohne Login). Antworten hängen an der TEILNAHME, nicht anonym in
+  der DB — sonst könnte niemand seine Antworten bis zum Ende ändern. Anonym ist
+  die Auswertung (lib/umfrage-auswertung.ts). Status-Regeln und Sperren:
+  lib/umfrage.ts. Konto löschen nimmt Teilnahmen und Antworten mit (cascade),
+  wie es die Datenschutzseite verspricht.
+*/
+export const umfragen = pgTable("umfragen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  titel: text("titel").notNull(),
+  einleitung: text("einleitung").notNull().default(""),
+  // entwurf | laufend | geschlossen — „laufend" mit vergangenem endet_am gilt
+  // als geschlossen (effektiverStatus), ohne Cron.
+  status: text("status").notNull().default("entwurf"),
+  endetAm: timestamp("endet_am"),
+  gestartetAm: timestamp("gestartet_am"),
+  mailBetreff: text("mail_betreff").notNull().default(""),
+  mailText: text("mail_text").notNull().default(""),
+  erinnerungBetreff: text("erinnerung_betreff").notNull().default(""),
+  erinnerungText: text("erinnerung_text").notNull().default(""),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const umfrageFragen = pgTable(
+  "umfrage_fragen",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    umfrageId: uuid("umfrage_id")
+      .notNull()
+      .references(() => umfragen.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    abschnitt: text("abschnitt"),
+    titel: text("titel").notNull(),
+    hinweis: text("hinweis"),
+    ausklappTitel: text("ausklapp_titel"),
+    ausklappText: text("ausklapp_text"),
+    // Je Typ per zod geprüft (einstellungenSchema in lib/umfrage.ts).
+    einstellungen: jsonb("einstellungen").notNull(),
+    mitNamen: boolean("mit_namen").notNull().default(false),
+  },
+  (t) => [index("umfrage_fragen_umfrage").on(t.umfrageId, t.position)],
+);
+
+export const umfrageTeilnahmen = pgTable(
+  "umfrage_teilnahmen",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    umfrageId: uuid("umfrage_id")
+      .notNull()
+      .references(() => umfragen.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    // Testlauf des Admins im Entwurf: zählt nirgends, fällt beim ersten echten Versand weg.
+    test: boolean("test").notNull().default(false),
+    eingeladenAm: timestamp("eingeladen_am"),
+    erinnertAm: timestamp("erinnert_am"),
+    begonnenAm: timestamp("begonnen_am"),
+    fertigAm: timestamp("fertig_am"),
+  },
+  (t) => [unique("umfrage_teilnahmen_unique").on(t.umfrageId, t.userId, t.test)],
+);
+
+export const umfrageAntworten = pgTable(
+  "umfrage_antworten",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teilnahmeId: uuid("teilnahme_id")
+      .notNull()
+      .references(() => umfrageTeilnahmen.id, { onDelete: "cascade" }),
+    frageId: uuid("frage_id")
+      .notNull()
+      .references(() => umfrageFragen.id, { onDelete: "cascade" }),
+    // AntwortWert (lib/umfrage.ts), vor dem Speichern per pruefeSpeichern geprüft.
+    wert: jsonb("wert").notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [unique("umfrage_antworten_unique").on(t.teilnahmeId, t.frageId)],
+);
+
+/* „→ Feedback" aus der Auswertung: JE TEXT ein Eintrag — eine Antwort kann
+   mehrere Texte tragen (Sätze einer Bewertung, „Etwas anderes?" + Grund).
+   `schluessel` = feedbackSchluessel(art, option) aus lib/umfrage-auswertung.ts. */
+export const umfrageAntwortFeedback = pgTable(
+  "umfrage_antwort_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    antwortId: uuid("antwort_id")
+      .notNull()
+      .references(() => umfrageAntworten.id, { onDelete: "cascade" }),
+    schluessel: text("schluessel").notNull(),
+    feedbackId: uuid("feedback_id")
+      .notNull()
+      .references(() => feedback.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique("umfrage_antwort_feedback_unique").on(t.antwortId, t.schluessel)],
+);
+
 /* ── WhatsApp-Benachrichtigung (Opt-in pro Club) ──────────────────────────── */
 /*
   Owner/Admins eines Clubs können sich PRO CLUB dafür entscheiden, bei jedem

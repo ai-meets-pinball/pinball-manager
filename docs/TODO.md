@@ -118,6 +118,18 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-23)
 
+- **Umfragen mit persönlichem Link** (Frank, 1.95): Admin →
+  Umfragen — anlegen (leer oder Vorlage „Wie läuft's? (11/2026)", 11 Fragen),
+  Fragen-Editor (5 Arten, Abschnitt, Hinweis, Ausklapptext, „mit Namen"),
+  Testlauf im Entwurf, Einladen ausgewählter Personen und Erinnern nur per
+  Knopf, Teilnehmer-Seite `/u/<token>` ohne Login Frage für Frage, Auswertung
+  ohne Namen (außer „mit Namen"-Fragen), Freitext → Feedback, Kopieren für die
+  nächste Runde, Wieder öffnen über ein neues Ende. Regeln in
+  `lib/umfrage.ts` / `lib/umfrage-auswertung.ts`; Migrationen 0063+0064 (5 Tabellen,
+  RLS) auf der E2E-DB geprobt. Spec/Plan:
+  `docs/superpowers/specs/2026-11-23-umfragen-design.md`.
+  **Offen:** Datenschutz-Absatz „Umfragen" (Entwurf) braucht Franks Freigabe;
+  Migrationen 0063+0064 produktiv erst nach Franks go; die erste Umfrage startet Frank.
 - **„Nach oben"-Knopf auf allen Seiten** (Frank, 1.94): erscheint nach
   ~600 px Scrollen, unten rechts 5rem über dem Rand — mobil über der
   Bottom-Tab-Bar, im Dev-Betrieb über dem Redlining-Stift

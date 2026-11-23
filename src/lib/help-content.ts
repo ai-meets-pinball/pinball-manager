@@ -676,6 +676,35 @@ export const ADMIN_HILFE: HilfeSektion[] = [
     ],
   },
   {
+    key: "umfragen",
+    titel: "Umfragen",
+    nurSuperAdmin: true,
+    einleitung:
+      "Unter Administration → »Umfragen« fragst du ausgewählte Nutzer nach ihrer Meinung. Jede eingeladene Person bekommt einen persönlichen Link und beantwortet die Umfrage Frage für Frage, ohne sich anzumelden.",
+    schritte: [
+      {
+        titel: "Anlegen und Fragen bearbeiten",
+        text: "»Neue Umfrage« legt einen Entwurf an — leer oder aus einer Vorlage. Im Reiter »Fragen« bearbeitest du Titel, Einleitung und Ende sowie jede Frage über den Stift (Dialog), verschiebst sie mit den Pfeilen oder löschst sie. Fragen-Arten: Einzelauswahl (auch mit Gruppen wie »monatlich« / »einmalig« und einem Betragsfeld), Mehrfachauswahl (mit »höchstens«, einer exklusiven Option wie »kaum/gar nicht« samt Nachfrage und einem Freitextfeld), Skala, Bewertung je gewählter Funktion (gut / geht so / schlecht) und Freitext. Jede Frage kann einen ausklappbaren Text tragen. Für die nächste Runde: »Als neue Umfrage kopieren«.",
+      },
+      {
+        titel: "Testlauf",
+        text: "Im Entwurf öffnet »Testlauf« deinen eigenen Test-Link: Antworten werden wirklich gespeichert, du siehst die Fertig-Seite und kannst ändern. Testantworten zählen nirgends und verschwinden mit der ersten echten Einladung; änderst du eine Frage, verfallen die Testantworten zu ihr.",
+      },
+      {
+        titel: "Einladen und erinnern",
+        text: "Reiter »Einladen«: Mailtexte für Einladung und Erinnerung pflegen (Platzhalter {{vorname}} und {{endet_am}}; der Knopf »Zur Umfrage« und der Link-Hinweis kommen automatisch dazu), Vorschau ansehen, Testmail an dich schicken. Dann Personen anhaken — die Liste ist leer vorausgewählt — und »Einladen …« bestätigen. Die erste Einladung startet die Umfrage; ab dann sind die Fragen gesperrt, damit Antworten zu ihren Fragen passen. »Erinnerung senden …« geht an alle, die noch nicht »Fertig« gedrückt haben. Nichts wird automatisch verschickt.",
+      },
+      {
+        titel: "Auswertung und was »ohne Namen« heißt",
+        text: "Der Reiter »Auswertung« zeigt Rücklauf, Balken je Frage und alle Freitexte — ohne Namen, nach Frage und Text sortiert. Nur Fragen mit dem Schalter »mit Namen auswerten« (z. B. Beitrag, Interesse, Benachrichtigung) zeigen den Namen; die Teilnehmer sehen das an der Frage. In der Datenbank hängen Antworten an der Teilnahme — sonst könnte niemand seine Antworten ändern. Mit »→ Feedback« wird ein Freitext zum Eintrag in der Feedback-Liste.",
+      },
+      {
+        titel: "Ende, Schließen, wieder öffnen",
+        text: "Nach dem Ende (»Läuft bis einschließlich«) nehmen die Links keine Antworten mehr an; »Umfrage schließen« beendet sofort. Ein neues Ende in der Zukunft öffnet die Umfrage wieder. Löscht jemand sein Konto, verschwinden seine Antworten mit.",
+      },
+    ],
+  },
+  {
     key: "email-vorlagen",
     titel: "E-Mail-Vorlagen",
     nurSuperAdmin: true,

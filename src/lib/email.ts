@@ -8,6 +8,7 @@ import {
   textToHtml,
 } from "@/lib/email-templates";
 import { FEEDBACK_ABSCHLUSS_SATZ } from "@/lib/feedback-status";
+import { datumDE, datumISO } from "@/lib/format";
 
 /*
   E-Mail-Versand über Resend. ALLE Sender laufen über das zentrale `sendeMail`,
@@ -31,7 +32,9 @@ export type MailKategorie =
   | "termin_erinnerung"
   | "feedback_neu"
   | "feedback_status"
-  | "fehler_neu";
+  | "fehler_neu"
+  | "umfrage_einladung"
+  | "umfrage_erinnerung";
 
 /* Zentraler Versand: EINE Stelle spricht Resend an UND schreibt eine
    `mail_log`-Zeile. Das Protokollieren ist „best effort" — ein Log-Fehler
@@ -293,6 +296,46 @@ export async function sendTerminReminderEmail(
         </p>
       </div>
     `,
+  });
+}
+
+/** Umfrage-Mail (Einladung oder Erinnerung) — EIN Renderer für Versand,
+    Vorschau und Testmail. Betreff und Text kommen aus der Umfrage (im Admin
+    editierbar, Platzhalter {{vorname}} und {{endet_am}}); Knopf und
+    Link-Hinweis fest, damit ein bearbeiteter Text den Link nicht entfernt. */
+export function renderUmfrageMail(o: {
+  betreff: string;
+  text: string;
+  url: string;
+  vorname: string;
+  endetAm: Date;
+}): { subject: string; html: string } {
+  const datum = datumDE(datumISO(o.endetAm));
+  const vars = { vorname: o.vorname, endet_am: datum };
+  return {
+    subject: renderPlaceholders(o.betreff, vars),
+    html: invitationHtml({
+      body: renderPlaceholders(o.text, vars),
+      url: o.url,
+      ctaLabel: "Zur Umfrage",
+      hinweis: `Dieser Link ist persönlich und gilt nur für dich — bitte nicht weiterleiten. Er läuft am ${datum} ab.`,
+    }),
+  };
+}
+
+export async function sendUmfrageMail(
+  to: string,
+  art: "einladung" | "erinnerung",
+  o: Parameters<typeof renderUmfrageMail>[0],
+  test = false,
+) {
+  const { subject, html } = renderUmfrageMail(o);
+  await sendeMail({
+    kategorie: art === "einladung" ? "umfrage_einladung" : "umfrage_erinnerung",
+    to,
+    subject: test ? `[Test] ${subject}` : subject,
+    logText: `Umfrage-${art === "einladung" ? "Einladung" : "Erinnerung"}${test ? " (Testmail)" : ""} an ${to}`,
+    html,
   });
 }
 

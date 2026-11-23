@@ -1,7 +1,7 @@
 import {
   Activity,
-  Boxes,
   BookOpen,
+  Boxes,
   Bug,
   CalendarClock,
   ClipboardList,
@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Lightbulb,
+  ListChecks,
   Mail,
   MailPlus,
   Monitor,
@@ -72,6 +73,7 @@ const icons: Record<string, ReactNode> = {
   // Admin-Hilfe
   "nutzer-rollen": <ShieldCheck size={18} className={iconClass} />,
   "plattform-einladungen": <MailPlus size={18} className={iconClass} />,
+  umfragen: <ListChecks size={18} className={iconClass} />,
   "email-vorlagen": <Mail size={18} className={iconClass} />,
   "clubs-verwalten": <Users size={18} className={iconClass} />,
   "modelle-generationen": <ClipboardList size={18} className={iconClass} />,
