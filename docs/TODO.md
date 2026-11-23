@@ -116,8 +116,12 @@ Nicht in 1a:
   Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
   Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
 
-## Umgesetzt 11/2026 (Stand 2026-11-21)
+## Umgesetzt 11/2026 (Stand 2026-11-23)
 
+- **„Nach oben"-Knopf auf allen Seiten** (Frank, 1.94): erscheint nach
+  ~600 px Scrollen, unten rechts 5rem über dem Rand — mobil über der
+  Bottom-Tab-Bar, im Dev-Betrieb über dem Redlining-Stift
+  (`components/back-to-top.tsx`, im Root-Layout).
 - **Mac-Studio-Modelle zur Wahl beim Handbuch auswerten** (Frank, 1.91):
   `OLLAMA_MODELS` (Komma-Liste) → bei „Lokal (Ollama)" ein Modell-Select; die
   Route nimmt nur konfigurierte Modelle (`resolveOllamaModell`, Vitest). Lange

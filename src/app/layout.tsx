@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
+import { BackToTop } from "@/components/back-to-top";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Redlining } from "redlining";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
         */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           {children}
+          <BackToTop />
         </ThemeProvider>
         {/*
           Redlining-Overlay (Alt+R): nur im Dev-Server aktiv, im Production-Build
