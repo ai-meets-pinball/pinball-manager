@@ -6,6 +6,7 @@ import {
   Activity,
   Boxes,
   Building2,
+  FileStack,
   Layers,
   Mail,
   Megaphone,
@@ -52,6 +53,10 @@ const TABS = [
     exact: false,
   },
   { href: "/admin/nutzung", label: "Nutzung", icon: Activity, exact: false },
+  // Nur im Dev-Betrieb: der Handbuch-Lauf liest die PDFs von Franks Mac.
+  ...(process.env.NODE_ENV === "development"
+    ? [{ href: "/admin/handbuch-lauf", label: "Handbuch-Lauf", icon: FileStack, exact: false }]
+    : []),
 ] as const;
 
 export function AdminNav() {

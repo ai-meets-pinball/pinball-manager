@@ -27,7 +27,7 @@ export type AiAnfrage = {
 };
 
 /** Verbrauchte Tokens — nur Claude meldet sie. Gebraucht für die Kostenbremse
-    im Handbuch-Lauf (scripts/handbuch-lauf.mts, lib/lauf-budget.ts). */
+    im Handbuch-Lauf (lib/handbuch-lauf.ts, lib/lauf-budget.ts). */
 export type AiNutzung = { eingabe: number; ausgabe: number };
 
 export type AiAntwort = {

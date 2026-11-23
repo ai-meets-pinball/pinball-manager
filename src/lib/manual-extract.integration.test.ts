@@ -257,6 +257,16 @@ describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
     expect(nutzungIm(await lauf(), "error")).toEqual(n(90, 9));
   });
 
+  it("scheitert das Speichern, meldet der Fehler trotzdem den bezahlten Verbrauch", async () => {
+    generateJson.mockResolvedValue(antwort(mitSpulen([zeile("1")]), { nutzung: n(500, 50) }));
+    upsertModelKnowledge.mockRejectedValue(new Error("Verbindung zum Pooler verloren"));
+
+    const events = await lauf();
+
+    expect(fehler(events)).toMatch(/nicht gespeichert.*Pooler/);
+    expect(nutzungIm(events, "error")).toEqual(n(500, 50));
+  });
+
   it("ohne gemeldeten Verbrauch bleibt das Feld leer", async () => {
     generateJson.mockResolvedValue(antwort(mitSpulen([zeile("1")])));
     expect(nutzungIm(await lauf(), "done")).toBeUndefined();

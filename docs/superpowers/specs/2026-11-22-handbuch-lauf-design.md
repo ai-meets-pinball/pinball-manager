@@ -1,7 +1,9 @@
 # Handbuch-Lauf: Charge 1a per Skript umwandeln — Plan
 
-Stand 2026-11-22. Status: **Plan, nichts gebaut.** Freigabe je Stufe durch
-Frank („go").
+Stand 2026-11-22. Status: **abgelöst** durch
+[2026-11-22-handbuch-lauf-admin-design.md](2026-11-22-handbuch-lauf-admin-design.md)
+— das Skript (1.92) ist in 1.93 durch die Admin-Seite ersetzt und entfernt.
+Stufe 1 und die E2E-Probe (Stufe 2) liefen wie unten beschrieben.
 
 ## Ziel
 

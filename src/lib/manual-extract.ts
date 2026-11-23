@@ -477,7 +477,14 @@ export async function* extractManualFactsStream(opts: {
   }
 
   yield { type: "info", message: "Fakten werden gespeichert …" };
-  await upsertModelKnowledge({ userId, ziel, result: parsed, visibility });
+  try {
+    await upsertModelKnowledge({ userId, ziel, result: parsed, visibility });
+  } catch (e) {
+    // Die Pakete sind bezahlt — der Verbrauch muss mit, sonst bucht der
+    // Handbuch-Lauf nur eine Schätzung.
+    yield { type: "error", error: `Fakten nicht gespeichert: ${(e as Error).message}`, nutzung: verbrauch.summe };
+    return;
+  }
   const counts: Record<string, number> = {};
   for (const t of present) counts[t] = parsed[t].rows.length;
   yield { type: "done", counts, nutzung: verbrauch.summe };

@@ -45,11 +45,10 @@ zweite Fassungen nicht. Weg: in der App, Modellseite → „Handbuch auswerten" 
 | 2 | Weitere mit Text-Layer (moderne Stern/JJP) | 87 | 9.281 | $91 |
 | 3 | Legacy-Scans | 212 | 12.287 | $74 |
 
-**Erster Lauf höchstens $50** (Frank, 2026-11-22): geplant auf $44, damit
-10 % Luft für Schätzfehler bleibt. Liste in Reihenfolge mit laufender Summe:
-`input/manuals/_lauf-1.csv` (Spalten `erledigt` und `echte_kosten_usd` beim
-Durchgehen nachführen). Erreicht die echte Summe $50, aufhören — der Rest
-rückt in 1b. 1a deckt 156 der 180 Besitzer-Zuordnungen in Charge 1.
+**Erster Lauf höchstens $50** (Frank, 2026-11-22). Weg seit 1.93: **Admin →
+Handbuch-Lauf**, nur lokal mit `npm run dev` (siehe unten) — Filter „Charge 1a",
+alle auswählen, umwandeln. Die Grenze gilt für die Gesamtsumme aller
+`kosten_usd` im Katalog; Erreichen = Halt. 1a deckt 156 der 180 Besitzer-Zuordnungen in Charge 1.
 Nicht in 1a:
 - **Modelle, die schon Faktentabellen haben** — nicht neu umwandeln. Im
   Katalog `vorhanden in der App (privat)` (die Spalte heißt so, auch wenn ein
@@ -94,16 +93,28 @@ Nicht in 1a:
 - **Art bei Legacy-Scans** vor Charge 3 per Seite 2–3 prüfen: die Stichprobe
   (20 Zeilen, Spiel 20/20 richtig) fand ein „Handbuch", das in Wahrheit
   Schaltpläne ist (Zaccaria Time Machine).
-- **Lauf-Skript** `npm run handbuch:lauf` (Plan:
-  docs/superpowers/specs/2026-11-22-handbuch-lauf-design.md) — lokal, ohne das
-  300-s-Limit der Route, mit Kostenbremse (`lib/lauf-budget.ts`, echte Tokens
-  aus der KI-Schnittstelle). **E2E-Probe bestanden** (2026-11-22, $0,39):
-  Budget-Halt, Fortsetzen, Familien-Sprung, Einträge öffentlich am Modell.
-  **Aber die Schätzung ist zu niedrig:** Fireball (10 S.) $0,13 statt $0,06,
-  Gorgar (12 S.) $0,26 statt $0,07 — kleine Operator-Handbücher sind fast nur
-  Tabellen, die Ausgabe-Tokens dominieren. $50 reichen damit für deutlich
-  weniger als 96 Dokumente. Vorschlag vor der Production-Vorschau: die Bremse
-  kalibriert sich im Lauf (Schätzung × bisheriges Ist/Schätz-Verhältnis).
+- **Handbuch-Lauf in der Admin-Oberfläche** (1.93, Design:
+  docs/superpowers/specs/2026-11-22-handbuch-lauf-admin-design.md): Seite
+  `/admin/handbuch-lauf`, nur im Dev-Betrieb und nur Super-Admin. Auswahl aus
+  dem ganzen Katalog (Filter Hersteller, Generation, Jahr, Art, Scan/Text,
+  Status, Charge, „nur mit Maschinen"; Kopf-Häkchen = alle gefilterten),
+  Kostenbremse auf die Gesamtsumme (Grenze in `_lauf-grenze.json` neben dem
+  Katalog, auf der Seite anhebbar), Kalibrierung aus allen erledigten Zeilen,
+  Dazunehmen während des Laufs, Anhalten nach dem laufenden Handbuch, Fehler
+  einzeln wiederholbar. Fortschritt nach jedem Handbuch in `_katalog.csv`
+  (`umwandlung`, `datum_umwandlung`, `kosten_usd`). Den bezahlten Lauf gegen
+  Production startet nur Frank. Das Kommandozeilen-Skript aus 1.92 ist
+  entfernt. **E2E-Probe der Seite bestanden** (2026-11-22, $0,27, ein KI-Aufruf,
+  Katalog-Kopie im Scratchpad): Blackout (12 S.) umgewandelt — $0,27 statt
+  geschätzter $0,07, Faktor danach 3,86; Black Knight während des Laufs
+  dazugenommen, „Nach diesem Handbuch anhalten" hielt danach, Black Knight aus
+  der Warteschlange genommen; fehlende Datei → „Fehler: Datei fehlt", $0,00,
+  Knopf „nochmal"; Grenze $0,32 → Budget-Halt ohne KI-Aufruf. In der Kopie
+  änderten sich genau die zwei Zeilen; Eintrag öffentlich am Modell; kein PDF
+  abgelegt. Danach kann Frank auf der Seite gegen Production selbst starten.
+  Hintergrund der Kalibrierung: E2E-Probe des Skripts (2026-11-22, $0,39) —
+  Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
+  Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
 
 ## Umgesetzt 11/2026 (Stand 2026-11-21)
 
