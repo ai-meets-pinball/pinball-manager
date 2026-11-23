@@ -36,6 +36,9 @@
     var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 
   --radius: 0.375rem;
+
+  /* Pfeil der Auswahlfelder (Lucide ChevronDown) in der gedämpften Tinte. */
+  --select-pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a453e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Warme Dunkelvariante — überschreibt die Tokens, wenn .dark aktiv ist. */
@@ -60,6 +63,7 @@
   --color-success: #7fae89;
   --color-warn: #c2a06a;
   --color-danger: #c98a94;
+  --select-pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b1a4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 * {
@@ -87,6 +91,49 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Alle Auswahlfelder: eigener Pfeil mit Abstand zum rechten Rand statt des
+   Browser-Pfeils, der am Rahmen klebt; lange Einträge enden mit „…" statt das
+   Feld zu sprengen. Bewusst AUSSERHALB von @layer — so gewinnt das
+   padding-right gegen px-*-Utilities an den einzelnen Feldern. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: var(--select-pfeil);
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.25rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Scrollbare Listen (z. B. Einladen-Auswahl): Scrollbalken immer sichtbar —
+   macOS blendet ihn sonst aus, bis man scrollt, und niemand ahnt die weiteren
+   Einträge. Chrome/Safari über ::-webkit-scrollbar (zeigt ihn dauerhaft),
+   Firefox über scrollbar-width/-color. */
+.scroll-sichtbar::-webkit-scrollbar {
+  width: 10px;
+}
+.scroll-sichtbar::-webkit-scrollbar-track {
+  background: var(--color-surface-2);
+}
+.scroll-sichtbar::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border: 2px solid var(--color-surface-2);
+  border-radius: 999px;
+}
+.scroll-sichtbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-faint);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-sichtbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) var(--color-surface-2);
+  }
 }
 
 ::selection {

@@ -118,6 +118,11 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-23)
 
+- **Auswahlfelder und Einladen-Liste** (Frank, 1.96): alle Auswahlfelder mit
+  eigenem Pfeil (Abstand zum Rand) und „…" bei langen Einträgen
+  (`globals.css`, ohne Änderung an den Komponenten); Einladen-Liste mit
+  „Alle auswählen" (gilt für die Suchtreffer) und dauerhaft sichtbarem
+  Scrollbalken (`.scroll-sichtbar`).
 - **Umfragen mit persönlichem Link** (Frank, 1.95): Admin →
   Umfragen — anlegen (leer oder Vorlage „Wie läuft's? (11/2026)", 11 Fragen),
   Fragen-Editor (5 Arten, Abschnitt, Hinweis, Ausklapptext, „mit Namen"),
@@ -128,8 +133,8 @@ Nicht in 1a:
   `lib/umfrage.ts` / `lib/umfrage-auswertung.ts`; Migrationen 0063+0064 (5 Tabellen,
   RLS) auf der E2E-DB geprobt. Spec/Plan:
   `docs/superpowers/specs/2026-11-23-umfragen-design.md`.
-  **Offen:** Datenschutz-Absatz „Umfragen" (Entwurf) braucht Franks Freigabe;
-  Migrationen 0063+0064 produktiv erst nach Franks go; die erste Umfrage startet Frank.
+  Datenschutz-Absatz „Umfragen" von Frank freigegeben; Migrationen 0063+0064
+  produktiv angewandt (2026-11-23). **Offen:** die erste Umfrage startet Frank.
 - **„Nach oben"-Knopf auf allen Seiten** (Frank, 1.94): erscheint nach
   ~600 px Scrollen, unten rechts 5rem über dem Rand — mobil über der
   Bottom-Tab-Bar, im Dev-Betrieb über dem Redlining-Stift

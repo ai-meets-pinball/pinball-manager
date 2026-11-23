@@ -59,6 +59,15 @@ test.describe("Umfragen", () => {
   test("Einladen startet die Umfrage, sperrt die Fragen, räumt den Testlauf weg", async ({ page }) => {
     await loginAs(page, USERS.admin);
     await page.goto(`/admin/umfragen/${umfrageId}?tab=einladen`);
+    // „Alle auswählen" gilt für die Treffer der Suche — und wieder abwählen.
+    await page.getByRole("textbox", { name: "Personen suchen" }).fill("e2e-");
+    const alle = page.getByRole("checkbox", { name: "Alle auswählen" });
+    await alle.check();
+    await expect(page.getByRole("checkbox", { name: USERS.member })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: USERS.outsider })).toBeChecked();
+    await alle.uncheck();
+    await expect(page.getByText("0 ausgewählt")).toBeVisible();
+    await page.getByRole("textbox", { name: "Personen suchen" }).fill("");
     await page.getByRole("checkbox", { name: USERS.member }).check();
     await page.getByRole("checkbox", { name: USERS.outsider }).check();
     await page.getByRole("button", { name: /Einladen … \(2\)/ }).click();
