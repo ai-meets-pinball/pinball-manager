@@ -28,7 +28,7 @@ function Balken({ label, n, max, extra }: { label: string; n: number; max: numbe
   );
 }
 
-function Ergebnis({ e, frage, teilnehmer }: { e: FrageErgebnis; frage: Frage; teilnehmer: number }) {
+export function Ergebnis({ e, frage, teilnehmer }: { e: FrageErgebnis; frage: Frage; teilnehmer: number }) {
   switch (e.typ) {
     case "einzel":
       return (

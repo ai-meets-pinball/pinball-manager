@@ -821,6 +821,9 @@ export const umfragen = pgTable("umfragen", {
   mailText: text("mail_text").notNull().default(""),
   erinnerungBetreff: text("erinnerung_betreff").notNull().default(""),
   erinnerungText: text("erinnerung_text").notNull().default(""),
+  // Anonyme Zusammenfassung für die Präsentation (lib/umfrage-zusammenfassung.ts);
+  // null, solange keine geschrieben ist.
+  zusammenfassung: jsonb("zusammenfassung"),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

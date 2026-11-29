@@ -157,3 +157,13 @@ _Avoid_: Teilnehmer (für die Entität), Response
 **Antwort**:
 Der Wert einer Teilnahme zu einer Frage. Anonym ist die Auswertung, nicht die
 Datenbank — dort hängt die Antwort an der Teilnahme, damit man sie ändern kann.
+
+**Zusammenfassung**:
+Die anonyme Deutung einer Umfrage für die Präsentation: Kernaussagen, Themen aus
+den Freitexten (mit Zahl der Nennungen) und vorgeschlagene Maßnahmen — ohne
+Namen und ohne wörtliche Zitate.
+
+**Nachricht an Teilnehmende**:
+Eine Mail an Personen, die in einer Umfrage mitgemacht haben, gruppiert nach
+ihrer Antwort auf eine Frage „mit Namen" (z. B. Einladung zum Stammtisch an
+„ja, gerne", Danke an alle anderen).

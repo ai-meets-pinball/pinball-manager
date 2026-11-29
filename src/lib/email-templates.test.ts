@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TEMPLATES, escapeHtml, textToHtml } from "./email-templates";
+import { DEFAULT_TEMPLATES, escapeHtml, renderUmfrageNachricht, textToHtml } from "./email-templates";
 
 describe("textToHtml", () => {
   it("macht Leerzeilen zu Absätzen und einfache Umbrüche zu <br>", () => {
@@ -34,5 +34,23 @@ describe("DEFAULT_TEMPLATES.invite_platform", () => {
     // Kein Markdown — die Mail ist Klartext.
     expect(t.body).not.toMatch(/\*\*/);
     expect(t.body).not.toMatch(/\[[^\]]+\]\(/);
+  });
+});
+
+describe("renderUmfrageNachricht", () => {
+  const m = renderUmfrageNachricht({
+    betreff: "Danke, {{vorname}}!",
+    text: "Hallo {{vorname}},\n\nwir treffen uns hier: https://teams.example.com/meet/1?p=a&b=c",
+    vorname: "Sabine",
+  });
+
+  it("setzt den Vornamen in Betreff und Text ein", () => {
+    expect(m.subject).toBe("Danke, Sabine!");
+    expect(m.html).toContain("Hallo Sabine,");
+  });
+
+  it("macht Links anklickbar und hat keinen Umfrage-Knopf", () => {
+    expect(m.html).toContain('<a href="https://teams.example.com/meet/1?p=a&amp;b=c"');
+    expect(m.html).not.toContain("Zur Umfrage");
   });
 });

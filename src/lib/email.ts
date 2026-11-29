@@ -5,6 +5,7 @@ import { getTemplate } from "@/db/queries";
 import {
   escapeHtml,
   renderPlaceholders,
+  renderUmfrageNachricht,
   textToHtml,
 } from "@/lib/email-templates";
 import { FEEDBACK_ABSCHLUSS_SATZ } from "@/lib/feedback-status";
@@ -34,7 +35,8 @@ export type MailKategorie =
   | "feedback_status"
   | "fehler_neu"
   | "umfrage_einladung"
-  | "umfrage_erinnerung";
+  | "umfrage_erinnerung"
+  | "umfrage_nachricht";
 
 /* Zentraler Versand: EINE Stelle spricht Resend an UND schreibt eine
    `mail_log`-Zeile. Das Protokollieren ist „best effort" — ein Log-Fehler
@@ -335,6 +337,22 @@ export async function sendUmfrageMail(
     to,
     subject: test ? `[Test] ${subject}` : subject,
     logText: `Umfrage-${art === "einladung" ? "Einladung" : "Erinnerung"}${test ? " (Testmail)" : ""} an ${to}`,
+    html,
+  });
+}
+
+/** Nachricht an Teilnehmende einer Umfrage — Renderer in lib/email-templates.ts. */
+export async function sendUmfrageNachricht(
+  to: string,
+  o: Parameters<typeof renderUmfrageNachricht>[0],
+  test = false,
+) {
+  const { subject, html } = renderUmfrageNachricht(o);
+  await sendeMail({
+    kategorie: "umfrage_nachricht",
+    to,
+    subject: test ? `[Test] ${subject}` : subject,
+    logText: `Nachricht an Umfrage-Teilnehmende${test ? " (Testmail)" : ""} an ${to}`,
     html,
   });
 }

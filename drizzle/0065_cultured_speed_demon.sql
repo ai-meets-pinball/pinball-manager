@@ -1,0 +1,1 @@
+ALTER TABLE "umfragen" ADD COLUMN "zusammenfassung" jsonb;

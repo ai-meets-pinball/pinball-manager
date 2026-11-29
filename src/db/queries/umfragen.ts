@@ -103,7 +103,7 @@ export async function ladeEinladbareNutzer(umfrageId: string) {
   return nutzer.map((n) => ({ ...n, eingeladen: am.has(n.id), eingeladenAm: am.get(n.id) ?? null }));
 }
 
-async function ladeAntwortZeilen(teilnahmeIds: string[]): Promise<AntwortZeile[]> {
+export async function ladeAntwortZeilen(teilnahmeIds: string[]): Promise<AntwortZeile[]> {
   if (teilnahmeIds.length === 0) return [];
   const rows = await db
     .select()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auswerten, feedbackSchluessel, type TeilnahmeZeile } from "@/lib/umfrage-auswertung";
+import { auswerten, feedbackSchluessel, nachrichtGruppen, ohneNamen, type TeilnahmeZeile } from "@/lib/umfrage-auswertung";
 import type { AntwortWert, Einstellungen, Frage } from "@/lib/umfrage";
 
 const frage = (id: string, position: number, einstellungen: Einstellungen, mitNamen = false): Frage => ({
@@ -196,5 +196,49 @@ describe("→ Feedback je Text, nicht je Antwort", () => {
   it("Schlüssel aus Art und Option", () => {
     expect(feedbackSchluessel("satz", "A")).toBe("satz:A");
     expect(feedbackSchluessel("freitext")).toBe("freitext:");
+  });
+});
+
+describe("ohneNamen — was die Präsentation zeigen darf", () => {
+  const anonym = ohneNamen(r);
+
+  it("enthält keinen Namen und keinen Freitext", () => {
+    const json = JSON.stringify(anonym);
+    for (const name of ["Sabine", "Jonas", "Olaf"]) expect(json).not.toContain(name);
+    for (const text of ["Zeta nervt", "Alpha nervt", "Export", "prima", "25"]) expect(json).not.toContain(text);
+  });
+
+  it("behält die Zählungen und nennt die Teilnahme als Zahlen", () => {
+    const e = anonym.fragen.find((f) => f.frageId === "f2")!;
+    if (e.typ !== "einzel") throw new Error();
+    expect(e.je.map((o) => o.anzahl)).toEqual([0, 1, 1]);
+    expect(anonym.teilnahme).toEqual({ eingeladen: 3, begonnen: 2, fertig: 1 });
+  });
+});
+
+describe("nachrichtGruppen", () => {
+  const stammtisch = frage("f9", 9, { typ: "einzel", optionen: [{ label: "ja, gerne" }, { label: "nein danke" }] }, true);
+  const teilnahmen = [
+    t("t1", "Sabine", { begonnenAm: new Date(), fertigAm: new Date() }),
+    t("t2", "Jonas", { begonnenAm: new Date() }),
+    t("t3", "Olaf"),
+    t("t4", "Uwe", { begonnenAm: new Date(), fertigAm: new Date() }),
+    t("tx", "Frank (Test)", { test: true, begonnenAm: new Date() }),
+  ];
+  const antworten = [
+    a("t1", "f9", { typ: "einzel", option: "ja, gerne" }),
+    a("t4", "f9", { typ: "einzel", option: "nein danke" }),
+    a("tx", "f9", { typ: "einzel", option: "ja, gerne" }),
+  ];
+
+  it("teilt die Teilnehmenden in Treffer und alle anderen — ohne Testlauf und ohne Nie-Begonnene", () => {
+    const g = nachrichtGruppen(stammtisch, teilnahmen, antworten, "ja, gerne");
+    expect(g.treffer.map((x) => x.id)).toEqual(["t1"]);
+    // Jonas hat angefangen, die Frage aber nicht beantwortet — er gehört zu „alle anderen".
+    expect(g.andere.map((x) => x.id)).toEqual(["t2", "t4"]);
+  });
+
+  it("verweigert Fragen ohne Namen — sonst ließe sich eine anonyme Antwort zuordnen", () => {
+    expect(() => nachrichtGruppen({ ...stammtisch, mitNamen: false }, teilnahmen, antworten, "ja, gerne")).toThrow();
   });
 });

@@ -148,6 +148,57 @@ test.describe("Umfragen", () => {
     expect(fb.typ).toBe("verbesserung");
   });
 
+  test("Nachricht: Gruppe nach „ja, gerne“ und alle anderen; wer nie geantwortet hat, fehlt", async ({ page }) => {
+    await loginAs(page, USERS.admin);
+    await page.goto(`/admin/umfragen/${umfrageId}?tab=nachricht`);
+    const ja = page.getByTestId("nachricht-„ja, gerne“");
+    await expect(ja.getByRole("heading")).toHaveText("„ja, gerne“ (1)");
+    await expect(ja.getByRole("checkbox", { name: USERS.member })).toBeChecked();
+    // Der Outsider ist eingeladen, hat aber nie geantwortet — in keiner Gruppe.
+    await expect(page.getByText(USERS.outsider)).toHaveCount(0);
+    const andere = page.getByTestId("nachricht-Alle anderen Teilnehmenden");
+    await expect(andere.getByText("Niemand in dieser Gruppe.")).toBeVisible();
+
+    await ja.getByLabel("Betreff").fill("E2E Stammtisch");
+    await ja.getByLabel("Text").fill("Hallo {{vorname}},\n\nwir treffen uns hier: https://example.com/meet");
+    await expect(ja.frameLocator("iframe").getByRole("link", { name: "https://example.com/meet" })).toBeVisible();
+    await ja.getByRole("button", { name: "Testmail an mich" }).click();
+    await expect(ja.getByText("Testmail konnte nicht gesendet werden (siehe Mail-Protokoll).")).toBeVisible();
+    await ja.getByRole("button", { name: /Verschicken … \(1\)/ }).click();
+    await page.getByRole("button", { name: "Ja, verschicken" }).click();
+    await expect(ja.getByText(`${USERS.member} — Versand fehlgeschlagen`)).toBeVisible();
+  });
+
+  test("Präsentation: anonym, erst ohne, dann mit Zusammenfassung; nur Super-Admin", async ({ page, browser }) => {
+    await loginAs(page, USERS.admin);
+    await page.goto(`/praesentation/umfragen/${umfrageId}`);
+    await expect(page.getByRole("heading", { name: "Wie läuft's mit dem Pinball Manager?" })).toBeVisible();
+    await expect(page.getByText("1 von 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Noch keine Zusammenfassung — Themen und Maßnahmen folgen.")).toBeVisible();
+    for (const verboten of [USERS.member, USERS.outsider, "E2E genervt"]) {
+      await expect(page.locator("body")).not.toContainText(verboten);
+    }
+
+    await sql`UPDATE umfragen SET zusammenfassung = ${sql.json({
+      stand: "2026-11-29",
+      kernaussagen: ["E2E Kernaussage"],
+      themen: [{ titel: "E2E Thema", text: "Seiten laden träge.", nennungen: 2 }],
+      massnahmen: [{ titel: "E2E Maßnahme", warum: "Häufigste Kritik.", prioritaet: "hoch" }],
+    })} WHERE id = ${umfrageId}`;
+    await page.reload();
+    await expect(page.getByText("E2E Kernaussage")).toBeVisible();
+    await expect(page.getByText("2 Nennungen")).toBeVisible();
+    await expect(page.getByText("E2E Maßnahme")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(USERS.member);
+
+    const ctx = await browser.newContext({ baseURL: BASE_URL });
+    const mitglied = await ctx.newPage();
+    await loginAs(mitglied, USERS.member);
+    await mitglied.goto(`/praesentation/umfragen/${umfrageId}`);
+    await expect(mitglied).toHaveURL(/\/machines/);
+    await ctx.close();
+  });
+
   test("Erinnerung geht an die, die nicht fertig sind", async ({ page }) => {
     await loginAs(page, USERS.admin);
     await page.goto(`/admin/umfragen/${umfrageId}?tab=einladen`);

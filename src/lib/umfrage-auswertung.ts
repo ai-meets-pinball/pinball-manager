@@ -216,3 +216,48 @@ export function auswerten(fragen: Frage[], teilnahmen: TeilnahmeZeile[], antwort
     teilnahme,
   };
 }
+
+export type AnonymeAuswertung = {
+  fragen: FrageErgebnis[];
+  teilnahme: { eingeladen: number; begonnen: number; fertig: number };
+};
+
+/** Was die Präsentation zeigen darf: nur Zählungen. Namen (auch an Fragen
+    „mit Namen") und Freitexte fallen weg — die Präsentation wird vor der
+    Gruppe gezeigt, die Datenschutzerklärung verspricht die Auswertung nur dem
+    Betreiber. */
+export function ohneNamen(a: Auswertung): AnonymeAuswertung {
+  return {
+    fragen: a.fragen.map((e) => {
+      if (e.typ !== "einzel") return e;
+      return { typ: e.typ, frageId: e.frageId, antworten: e.antworten, je: e.je };
+    }),
+    teilnahme: {
+      eingeladen: a.teilnahme.length,
+      begonnen: a.teilnahme.filter((t) => t.status !== "offen").length,
+      fertig: a.teilnahme.filter((t) => t.status === "fertig").length,
+    },
+  };
+}
+
+/** Empfänger einer Nachricht an Teilnehmende: wer in einer Einzelauswahl-Frage
+    „mit Namen" die Option gewählt hat (`treffer`), und alle anderen, die
+    angefangen haben (`andere`). Testläufe und Nie-Begonnene fehlen. Nur Fragen
+    mit Namen — eine anonyme Antwort darf niemanden in eine Gruppe sortieren. */
+export function nachrichtGruppen<T extends Pick<TeilnahmeZeile, "id" | "test" | "begonnenAm">>(
+  frage: Frage,
+  teilnahmen: T[],
+  antworten: Pick<AntwortZeile, "teilnahmeId" | "frageId" | "wert">[],
+  optionSchluessel: string,
+): { treffer: T[]; andere: T[] } {
+  if (!frage.mitNamen || frage.einstellungen.typ !== "einzel") {
+    throw new Error("Gruppen nur nach einer Einzelauswahl-Frage „mit Namen“.");
+  }
+  const gewaehlt = new Set(
+    antworten
+      .filter((a) => a.frageId === frage.id && a.wert.typ === "einzel" && a.wert.option === optionSchluessel)
+      .map((a) => a.teilnahmeId),
+  );
+  const dabei = teilnahmen.filter((t) => !t.test && t.begonnenAm);
+  return { treffer: dabei.filter((t) => gewaehlt.has(t.id)), andere: dabei.filter((t) => !gewaehlt.has(t.id)) };
+}

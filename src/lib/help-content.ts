@@ -699,6 +699,14 @@ export const ADMIN_HILFE: HilfeSektion[] = [
         text: "Der Reiter »Auswertung« zeigt Rücklauf, Balken je Frage und alle Freitexte — ohne Namen, nach Frage und Text sortiert. Nur Fragen mit dem Schalter »mit Namen auswerten« (z. B. Beitrag, Interesse, Benachrichtigung) zeigen den Namen; die Teilnehmer sehen das an der Frage. In der Datenbank hängen Antworten an der Teilnahme — sonst könnte niemand seine Antworten ändern. Mit »→ Feedback« wird ein Freitext zum Eintrag in der Feedback-Liste.",
       },
       {
+        titel: "Präsentation",
+        text: "Im Reiter »Auswertung« öffnet »Präsentation ↗« eine eigene Seite zum Zeigen vor der Gruppe — ohne Navigation, große Schrift. Sie ist anonym: nur Zählungen, die Kernaussagen, Themen aus den Freitexten und vorgeschlagene Maßnahmen; keine Namen (auch nicht an Fragen »mit Namen«) und keine wörtlichen Zitate. Die Zusammenfassung wird außerhalb der App geschrieben (npm run umfrage:zusammenfassung); bis dahin zeigt die Seite nur die Zahlen.",
+      },
+      {
+        titel: "Nachricht an Teilnehmende",
+        text: "Reiter »Nachricht«: wähle eine Antwort aus einer Frage »mit Namen« (z. B. Stammtisch → »ja, gerne«). Daraus werden zwei Gruppen — wer so geantwortet hat, und alle anderen, die mitgemacht haben. Jede Gruppe bekommt eigenen Betreff und Text ({{vorname}}, Web-Adressen werden anklickbar), alle sind vorausgewählt und lassen sich abwählen. Erst »Testmail an mich«, dann »Verschicken …« bestätigen. Wer nie geantwortet hat, bekommt nichts; der Text wird nicht gespeichert, der Beleg ist das Mail-Protokoll.",
+      },
+      {
         titel: "Ende, Schließen, wieder öffnen",
         text: "Nach dem Ende (»Läuft bis einschließlich«) nehmen die Links keine Antworten mehr an; »Umfrage schließen« beendet sofort. Ein neues Ende in der Zukunft öffnet die Umfrage wieder. Löscht jemand sein Konto, verschwinden seine Antworten mit.",
       },

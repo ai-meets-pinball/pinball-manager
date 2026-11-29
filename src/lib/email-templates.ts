@@ -119,3 +119,18 @@ export type ResolvedTemplate = {
   /** true = angepasst (DB-Eintrag), false = Standard aus dem Code. */
   angepasst: boolean;
 };
+
+/** Nachricht an Teilnehmende einer Umfrage (Einladung zum Stammtisch, Danke …)
+    — EIN Renderer für Versand, Vorschau und Testmail. Klartext mit Absätzen,
+    Links werden anklickbar, {{vorname}} wird eingesetzt; kein Knopf, denn die
+    Nachricht führt nicht zurück in die Umfrage. */
+export function renderUmfrageNachricht(o: { betreff: string; text: string; vorname: string }): {
+  subject: string;
+  html: string;
+} {
+  const vars = { vorname: o.vorname };
+  return {
+    subject: renderPlaceholders(o.betreff, vars),
+    html: `<div style="font-family: sans-serif; line-height: 1.5;">${textToHtml(renderPlaceholders(o.text, vars))}</div>`,
+  };
+}

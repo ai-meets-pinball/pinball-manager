@@ -116,8 +116,19 @@ Nicht in 1a:
   Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
   Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
 
-## Umgesetzt 11/2026 (Stand 2026-11-23)
+## Umgesetzt 11/2026 (Stand 2026-11-29)
 
+- **Umfrage präsentieren und Teilnehmende anschreiben** (Frank, 1.97): Seite
+  `/praesentation/umfragen/<id>` (Super-Admin, ohne Navigation, zum Teilen des
+  Bildschirms) — anonym: nur Zählungen (`ohneNamen`), Kernaussagen, Themen,
+  Maßnahmen; keine Namen, keine Zitate (die Datenschutzerklärung verspricht die
+  Auswertung nur dem Betreiber). Die Zusammenfassung schreibt Claude Code aus
+  den Antworten, Frank prüft sie, `npm run umfrage:zusammenfassung -- <id>
+  <datei> --apply` schreibt sie in `umfragen.zusammenfassung` (Migration 0065).
+  Reiter „Nachricht": zwei Gruppen nach einer Antwort „mit Namen"
+  (`nachrichtGruppen`; vorgewählt Stammtisch → „ja, gerne" bzw. alle anderen
+  Teilnehmenden), je Gruppe Text, Vorschau, Testmail, Versand per Knopf.
+  Erste Runde: 25 eingeladen, 11 angefangen, 10 fertig; 9 × „ja, gerne".
 - **Auswahlfelder und Einladen-Liste** (Frank, 1.96): alle Auswahlfelder mit
   eigenem Pfeil (Abstand zum Rand) und „…" bei langen Einträgen
   (`globals.css`, ohne Änderung an den Komponenten); Einladen-Liste mit

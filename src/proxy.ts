@@ -16,7 +16,7 @@ import { NextResponse, type NextRequest } from "next/server";
 */
 
 // Nur diese Präfixe lösen den Login-Redirect aus (wie bisher).
-const PROTECTED = ["/machines", "/clubs", "/account", "/admin"];
+const PROTECTED = ["/machines", "/clubs", "/account", "/admin", "/praesentation"];
 
 /*
   Ausrollen: zuerst true = nur MELDEN (Content-Security-Policy-Report-Only),

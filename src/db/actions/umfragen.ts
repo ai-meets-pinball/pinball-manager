@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNull, lt, max, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -9,7 +9,7 @@ import { user } from "@/db/auth-schema";
 import type { FormState } from "@/db/actions/form-state";
 import { ladeFragen, vornameVon } from "@/db/queries/umfragen";
 import { feedback, umfrageAntwortFeedback, umfrageAntworten, umfrageFragen, umfragen, umfrageTeilnahmen } from "@/db/schema";
-import { sendUmfrageMail } from "@/lib/email";
+import { sendUmfrageMail, sendUmfrageNachricht } from "@/lib/email";
 import { baseUrl } from "@/lib/qr-code";
 import { requireSuperAdmin } from "@/lib/session";
 import {
@@ -408,6 +408,61 @@ export async function umfrageTestmail(umfrageId: string, art: "einladung" | "eri
     );
   } catch (e) {
     console.error("[umfrage] testmail:", (e as Error).message);
+    return { error: "Testmail konnte nicht gesendet werden (siehe Mail-Protokoll)." };
+  }
+  return { message: `Testmail an ${me.email} verschickt.` };
+}
+
+const nachrichtSchema = z.object({
+  betreff: z.string().trim().min(1, "Bitte einen Betreff eintragen.").max(300),
+  text: z.string().trim().min(1, "Bitte einen Text eintragen.").max(20_000),
+});
+
+/** Nachricht an Teilnehmende (Einladung zum Stammtisch, Danke …): nur an
+    Personen, die in DIESER Umfrage echt teilgenommen (angefangen) haben —
+    wen die Seite vorschlägt, entscheidet lib/umfrage-auswertung.ts
+    (nachrichtGruppen); hier wird nur nicht über diesen Kreis hinaus verschickt. */
+export async function nachrichtSenden(umfrageId: string, userIds: string[], betreff: string, text: string): Promise<FormState> {
+  await requireSuperAdmin();
+  const ids = z.array(z.string().min(1)).min(1, "Bitte mindestens eine Person auswählen.").max(500).safeParse(userIds);
+  if (!ids.success) return { error: ids.error.issues[0]?.message ?? "Ungültige Auswahl." };
+  const n = nachrichtSchema.safeParse({ betreff, text });
+  if (!n.success) return { error: n.error.issues[0]?.message ?? "Ungültige Nachricht." };
+  const personen = await db
+    .select({ name: user.name, email: user.email, vorname: user.firstName })
+    .from(umfrageTeilnahmen)
+    .innerJoin(user, eq(user.id, umfrageTeilnahmen.userId))
+    .where(
+      and(
+        eq(umfrageTeilnahmen.umfrageId, umfrageId),
+        eq(umfrageTeilnahmen.test, false),
+        isNotNull(umfrageTeilnahmen.begonnenAm),
+        inArray(umfrageTeilnahmen.userId, ids.data),
+      ),
+    );
+  if (personen.length === 0) return { error: "Niemand aus der Auswahl hat an dieser Umfrage teilgenommen." };
+  const zeilen: string[] = [];
+  for (const p of personen) {
+    try {
+      await sendUmfrageNachricht(p.email, { ...n.data, vorname: vornameVon(p.vorname, p.name) });
+      zeilen.push(`${p.name} — verschickt`);
+    } catch (e) {
+      console.error("[umfrage] nachricht:", (e as Error).message);
+      zeilen.push(`${p.name} — Versand fehlgeschlagen`);
+    }
+  }
+  return { message: zeilen.join("\n") };
+}
+
+/** Testmail der Nachricht an die eigene Adresse. */
+export async function nachrichtTestmail(betreff: string, text: string): Promise<FormState> {
+  const me = await requireSuperAdmin();
+  const n = nachrichtSchema.safeParse({ betreff, text });
+  if (!n.success) return { error: n.error.issues[0]?.message ?? "Ungültige Nachricht." };
+  try {
+    await sendUmfrageNachricht(me.email, { ...n.data, vorname: vornameVon(null, me.name) }, true);
+  } catch (e) {
+    console.error("[umfrage] nachricht-testmail:", (e as Error).message);
     return { error: "Testmail konnte nicht gesendet werden (siehe Mail-Protokoll)." };
   }
   return { message: `Testmail an ${me.email} verschickt.` };
