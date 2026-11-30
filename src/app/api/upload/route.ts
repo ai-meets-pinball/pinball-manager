@@ -1,7 +1,7 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getMachineByQrToken, getSammlungByToken } from "@/db/queries";
-import { getCurrentUser, requireMachineWrite } from "@/lib/session";
+import { getCurrentUserFrisch, requireMachineWrite } from "@/lib/session";
 import {
   istUploadZweck,
   pruefeUploadPfad,
@@ -44,7 +44,7 @@ function leseNutzlast(roh: string | null): Payload {
 
 /** Prüft die Berechtigung und liefert das Uploader-Segment (Nutzer-ID/„gast"). */
 async function berechtige(p: Payload): Promise<string> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFrisch();
 
   if (p.zweck === "fehlerfoto") {
     if (p.token !== undefined) {

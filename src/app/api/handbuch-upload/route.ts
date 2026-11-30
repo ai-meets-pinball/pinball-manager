@@ -2,7 +2,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getKiInDerApp } from "@/db/queries/settings";
 import { darfKi } from "@/lib/ki-zugang";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFrisch } from "@/lib/session";
 import { handbuchToken } from "@/lib/handbuch-speicher";
 import {
   HANDBUCH_MAX_BYTES,
@@ -20,7 +20,7 @@ import {
 */
 
 async function berechtige(): Promise<string> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFrisch();
   if (!user) throw new Error("Nicht angemeldet.");
   const ki = darfKi(user, "handbuch", await getKiInDerApp(user.id));
   if (!ki.erlaubt) throw new Error(ki.grund);

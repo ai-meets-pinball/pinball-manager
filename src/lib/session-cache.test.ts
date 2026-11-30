@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SESSION_CACHE_SEKUNDEN, cacheAuffrischen } from "@/lib/session-cache";
+import { SESSION_CACHE_SEKUNDEN, cacheAuffrischen, istSchreibzugriff } from "@/lib/session-cache";
 
 const MIN = 60_000;
 
@@ -20,5 +20,16 @@ describe("cacheAuffrischen", () => {
 
   it("die Schwelle liegt vor der Lebensdauer des Cookies", () => {
     expect(4 * MIN).toBeLessThan(SESSION_CACHE_SEKUNDEN * 1000);
+  });
+});
+
+describe("istSchreibzugriff", () => {
+  it("Formular (Server Action): ja", () => {
+    expect(istSchreibzugriff(new Headers({ "next-action": "abc" }))).toBe(true);
+  });
+
+  it("Seitenaufruf, auch als RSC-Nachladen: nein", () => {
+    expect(istSchreibzugriff(new Headers())).toBe(false);
+    expect(istSchreibzugriff(new Headers({ rsc: "1" }))).toBe(false);
   });
 });

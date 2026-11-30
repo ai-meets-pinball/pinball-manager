@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFrisch } from "@/lib/session";
 import { getMachineModel } from "@/db/queries";
 import { handbuchStreamAntwort } from "@/lib/handbuch-route";
 
@@ -22,7 +22,7 @@ export async function POST(
 ) {
   const { modelId } = await params;
 
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFrisch();
   if (!user) {
     return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
   }

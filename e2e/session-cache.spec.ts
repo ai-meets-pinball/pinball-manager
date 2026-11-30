@@ -1,6 +1,6 @@
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, request, test, type BrowserContext } from "@playwright/test";
 import { sql } from "./helpers/db";
-import { loginAs, USERS } from "./helpers/auth";
+import { BASE_URL, loginAs, USERS } from "./helpers/auth";
 
 /*
   Session-Cache im Cookie (lib/session-cache.ts): die Sitzung liegt fünf
@@ -56,6 +56,38 @@ test.describe("Session-Cache", () => {
     await page.getByRole("link", { name: "Maschinen" }).first().click();
     await page.waitForURL("**/machines**");
     await expect.poll(() => anfragen.length).toBe(basis + 1);
+  });
+
+  test("beendete Sitzung: Lesen geht bis zum Ablauf des Caches, Schreiben sofort nicht mehr", async ({ page, context }) => {
+    await loginAs(page, USERS.member);
+    await page.goto("/account");
+    await page.waitForLoadState("networkidle");
+    // Ohne das Auffrischen im Hintergrund — es würde die beendete Sitzung
+    // bemerken und die Cookies selbst löschen. Hier zählt der härtere Fall:
+    // das Cache-Cookie gilt noch.
+    await page.route("**/api/auth/get-session**", (r) => r.abort());
+    await sql`DELETE FROM session WHERE user_id = (SELECT id FROM "user" WHERE email = ${USERS.member})`;
+
+    // Der bewusst hingenommene Preis des Caches: die Seite kommt noch.
+    await page.goto("/account");
+    await expect(page.getByRole("button", { name: "Profil speichern" })).toBeVisible();
+
+    // Eine schreibende API-Route fragt die Datenbank: kein Upload-Token mehr.
+    // Mit einer KOPIE der Cookies — die Antwort löscht sie, und das Formular
+    // unten soll sein Cache-Cookie noch haben.
+    const api = await request.newContext({ baseURL: BASE_URL, storageState: await context.storageState() });
+    const token = await api.get("/api/upload?zweck=avatar");
+    expect(token.status()).toBe(400);
+    expect(await token.json()).toEqual({ error: "Nicht angemeldet." });
+    await api.dispose();
+
+    // Ein Formular fragt die Datenbank — und landet bei der Anmeldung.
+    await page.getByLabel("Vorname", { exact: true }).fill("Nicht");
+    await page.getByLabel("Nachname", { exact: true }).fill("Gespeichert");
+    await page.getByRole("button", { name: "Profil speichern" }).click();
+    await page.waitForURL("**/login**");
+    const [u] = await sql`SELECT name FROM "user" WHERE email = ${USERS.member}`;
+    expect(u.name).not.toBe("Nicht Gespeichert");
   });
 
   test("ein geändertes Profil steht sofort in der Kopfzeile", async ({ page }) => {

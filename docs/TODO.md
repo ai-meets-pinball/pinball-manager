@@ -118,6 +118,16 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Formulare lesen die Sitzung immer aus der Datenbank** (2.03). Nachzug zum
+  Session-Cache aus 2.02, angestoßen von der Sicherheitsprüfung des Commits:
+  mit gültigem Cache-Cookie hätte ein gelöschtes Konto bzw. eine beendete
+  Sitzung bis zu fünf Minuten weiter SCHREIBEN können. Jetzt umgeht jede
+  Server Action den Cache (`istSchreibzugriff` in `lib/session-cache.ts`,
+  genutzt in `getCurrentUser`) — der Cache gilt nur noch fürs Lesen. Kostet
+  zwei Abfragen je Formular, keine je Seite. Die vier schreibenden API-Routen
+  (Upload-Token, Handbuch-Upload, Handbuch auswerten an Maschine und Modell)
+  tragen kein solches Kennzeichen und rufen deshalb `getCurrentUserFrisch`.
+  Neue schreibende API-Route → ebenfalls `getCurrentUserFrisch`.
 - **Session-Cache im Cookie, Katalogfotos klein in Listen** (2.02).
   Better Auth `cookieCache` (5 min): solange das signierte Cookie gilt, liest
   eine Seite Sitzung und Nutzer nicht aus der Datenbank — fester Anteil je

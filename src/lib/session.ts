@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { heuteUtc } from "@/lib/nutzung";
 import { auth } from "@/lib/auth";
+import { istSchreibzugriff } from "@/lib/session-cache";
 import { istSuperAdminEmail } from "@/lib/super-admins";
 import { istSichererPfad } from "@/lib/safe-path";
 import {
@@ -84,48 +85,65 @@ async function globalRoleKeys(userId: string): Promise<string[]> {
 export const getCurrentUser = cache(
   async function getCurrentUser(): Promise<SessionUser | null> {
     // In Next 16 ist headers() async — sonst liefert getSession null.
-    const sessionData = await auth.api.getSession({ headers: await headers() });
-    const u = sessionData?.user;
-    if (!u) return null;
-
-    let keys = await globalRoleKeys(u.id);
-
-    if (istSuperAdminEmail(u.email) && !keys.includes(SUPERADMIN_ROLE)) {
-      await db
-        .insert(roleAssignments)
-        .values({ userId: u.id, roleId: await roleIdByKey(SUPERADMIN_ROLE) })
-        .onConflictDoNothing();
-      keys = [...keys, SUPERADMIN_ROLE];
-    }
-
-    // Aktiver Tag für die Nutzungsübersicht (/admin/nutzung): eine Zeile je
-    // Nutzer und UTC-Kalendertag, idempotent über den Primärschlüssel. Best
-    // effort — ein Fehler hier darf keine Seite blockieren. Per after(): die
-    // Seite wartet nicht auf diesen Schreibvorgang.
-    const userId = u.id;
-    after(async () => {
-      try {
-        await db
-          .insert(nutzungTage)
-          .values({ userId, tag: heuteUtc() })
-          .onConflictDoNothing();
-      } catch (e) {
-        console.error("[nutzung-tage]", (e as Error).message);
-      }
-    });
-
-    return {
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      roles: keys,
-      image: u.image,
-      firstName: u.firstName,
-      lastName: u.lastName,
-      initials: u.initials,
-    };
+    // Ein Formular liest die Sitzung an ihrem Cookie-Cache vorbei: wer
+    // schreibt, dessen Sitzung muss es JETZT noch geben (lib/session-cache.ts).
+    const kopf = await headers();
+    return ladeNutzer(kopf, istSchreibzugriff(kopf));
   },
 );
+
+/** Wie getCurrentUser, aber immer an der Datenbank geprüft — für API-Routen,
+    die schreiben oder Kosten auslösen (Upload-Token, Handbuch auswerten). Eine
+    Route trägt kein Kennzeichen wie ein Formular, deshalb ruft sie das selbst. */
+export async function getCurrentUserFrisch(): Promise<SessionUser | null> {
+  return ladeNutzer(await headers(), true);
+}
+
+async function ladeNutzer(kopf: Headers, frisch: boolean): Promise<SessionUser | null> {
+  const sessionData = await auth.api.getSession({
+    headers: kopf,
+    query: { disableCookieCache: frisch },
+  });
+  const u = sessionData?.user;
+  if (!u) return null;
+
+  let keys = await globalRoleKeys(u.id);
+
+  if (istSuperAdminEmail(u.email) && !keys.includes(SUPERADMIN_ROLE)) {
+    await db
+      .insert(roleAssignments)
+      .values({ userId: u.id, roleId: await roleIdByKey(SUPERADMIN_ROLE) })
+      .onConflictDoNothing();
+    keys = [...keys, SUPERADMIN_ROLE];
+  }
+
+  // Aktiver Tag für die Nutzungsübersicht (/admin/nutzung): eine Zeile je
+  // Nutzer und UTC-Kalendertag, idempotent über den Primärschlüssel. Best
+  // effort — ein Fehler hier darf keine Seite blockieren. Per after(): die
+  // Seite wartet nicht auf diesen Schreibvorgang.
+  const userId = u.id;
+  after(async () => {
+    try {
+      await db
+        .insert(nutzungTage)
+        .values({ userId, tag: heuteUtc() })
+        .onConflictDoNothing();
+    } catch (e) {
+      console.error("[nutzung-tage]", (e as Error).message);
+    }
+  });
+
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    roles: keys,
+    image: u.image,
+    firstName: u.firstName,
+    lastName: u.lastName,
+    initials: u.initials,
+  };
+}
 
 /** Nach einer Änderung am eigenen Nutzer-Datensatz (Name, Bild) aufrufen:
     liest die Sitzung an ihrem Cache vorbei aus der Datenbank und stellt das

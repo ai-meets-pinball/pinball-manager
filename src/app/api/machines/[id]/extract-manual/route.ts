@@ -1,4 +1,4 @@
-import { requireMachineAccess } from "@/lib/session";
+import { getCurrentUserFrisch, requireMachineAccess } from "@/lib/session";
 import { handbuchStreamAntwort } from "@/lib/handbuch-route";
 
 /*
@@ -17,6 +17,11 @@ export async function POST(
 ) {
   const { id: machineId } = await params;
 
+  // Die Auswertung kostet KI-Geld: die Sitzung an der Datenbank prüfen, nicht
+  // am Cookie-Cache (lib/session-cache.ts).
+  if (!(await getCurrentUserFrisch())) {
+    return Response.json({ error: "Nicht angemeldet." }, { status: 401 });
+  }
   // Autorisierung: Eigentümer, echtes Club-Mitglied oder Super-Admin (kein RLS).
   const zugriff = await requireMachineAccess(machineId).catch(() => null);
   if (!zugriff) {
