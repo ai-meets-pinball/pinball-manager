@@ -29,7 +29,7 @@ import {
   requireMachineWrite,
   requireUser,
 } from "@/lib/session";
-import { uebernehmeUpload } from "@/lib/storage";
+import { mitFassungen, uebernehmeUpload } from "@/lib/storage";
 import { machineSchema } from "@/lib/validators";
 import type { FormState } from "@/db/actions/form-state";
 
@@ -40,6 +40,22 @@ import type { FormState } from "@/db/actions/form-state";
 function opdbImageUrl(formData: FormData): string | null {
   const raw = (formData.get("opdbImageUrl") as string | null)?.trim();
   return raw && raw.startsWith("https://img.opdb.org/") ? raw : null;
+}
+
+/*
+  Das Foto aus dem Formular: ein eigener Upload hat Vorrang (mit seinen
+  verkleinerten Fassungen, lib/foto.ts), sonst das gewählte OPDB-Bild — das
+  hat keine Fassungen, die Spalten werden dann geleert. null: kein neues Foto.
+  Wirft, wenn der Upload die Prüfung nicht besteht (zu groß, falscher Typ).
+*/
+async function fotoAusFormular(userId: string, formData: FormData) {
+  const eigenes = await uebernehmeUpload("maschinenfoto", userId, formData.get("fotoUrl"));
+  if (eigenes) {
+    const [f] = await mitFassungen("maschinenfoto", [eigenes]);
+    return { fotoUrl: f.url, fotoKleinUrl: f.klein, fotoMittelUrl: f.mittel };
+  }
+  const opdb = opdbImageUrl(formData);
+  return opdb ? { fotoUrl: opdb, fotoKleinUrl: null, fotoMittelUrl: null } : null;
 }
 
 /* Hilfsfunktion: gemeinsame Validierung + optionale Club-Zuordnung prüfen. */
@@ -456,11 +472,9 @@ export async function createMachine(
   const data = result.data;
 
   // Eigenes Foto hat Vorrang; sonst das OPDB-Bild verwenden.
-  let fotoUrl: string | null;
+  let foto: Awaited<ReturnType<typeof fotoAusFormular>>;
   try {
-    fotoUrl =
-      (await uebernehmeUpload("maschinenfoto", user.id, formData.get("fotoUrl"))) ??
-      opdbImageUrl(formData);
+    foto = await fotoAusFormular(user.id, formData);
   } catch (e) {
     // Zu groß / falscher Typ: als Zeile im Formular, nicht als Fehlerseite.
     return { error: (e as Error).message };
@@ -487,7 +501,7 @@ export async function createMachine(
       kaufdatum: data.kaufdatum ?? null,
       opdbRef: data.opdbRef ?? null,
       ipdbRef: data.ipdbRef ?? null,
-      fotoUrl,
+      ...foto,
     })
     .returning({ id: machines.id });
 
@@ -528,11 +542,9 @@ export async function updateMachine(
   }
 
   // Eigenes Foto hat Vorrang; sonst ein neu gewähltes OPDB-Bild.
-  let neuesFoto: string | null;
+  let neuesFoto: Awaited<ReturnType<typeof fotoAusFormular>>;
   try {
-    neuesFoto =
-      (await uebernehmeUpload("maschinenfoto", user.id, formData.get("fotoUrl"))) ??
-      opdbImageUrl(formData);
+    neuesFoto = await fotoAusFormular(user.id, formData);
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -568,7 +580,7 @@ export async function updateMachine(
       opdbRef: data.opdbRef ?? null,
       ipdbRef: data.ipdbRef ?? null,
       // Foto nur ersetzen, wenn ein neues hochgeladen oder aus OPDB gewählt wurde.
-      ...(neuesFoto ? { fotoUrl: neuesFoto } : {}),
+      ...neuesFoto,
     })
     .where(eq(machines.id, id));
 

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { requireUser, sessionCacheErneuern } from "@/lib/session";
-import { uebernehmeUpload } from "@/lib/storage";
+import { mitFassungen, uebernehmeUpload } from "@/lib/storage";
 import type { FormState } from "@/db/actions/form-state";
 
 /*
@@ -40,6 +40,8 @@ export async function updateProfile(
   } catch (e) {
     return { error: (e as Error).message };
   }
+  // Die kleine Fassung für die Kopfzeile (lib/foto.ts), falls es eine gibt.
+  const klein = imageUrl ? (await mitFassungen("avatar", [imageUrl]))[0].klein : null;
 
   await db
     .update(user)
@@ -48,7 +50,7 @@ export async function updateProfile(
       lastName: nachname,
       initials: initialenRoh || null,
       name: `${vorname} ${nachname}`,
-      ...(imageUrl ? { image: imageUrl } : {}),
+      ...(imageUrl ? { image: imageUrl, imageKlein: klein } : {}),
       updatedAt: new Date(),
     })
     .where(eq(user.id, me.id));
@@ -63,7 +65,7 @@ export async function removeAvatar(): Promise<void> {
   const me = await requireUser();
   await db
     .update(user)
-    .set({ image: null, updatedAt: new Date() })
+    .set({ image: null, imageKlein: null, updatedAt: new Date() })
     .where(eq(user.id, me.id));
   await sessionCacheErneuern();
   revalidatePath("/account");

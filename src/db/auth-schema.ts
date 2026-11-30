@@ -16,6 +16,9 @@ export const user = pgTable("user", {
     .$defaultFn(() => false)
     .notNull(),
   image: text("image"),
+  // App-Erweiterung: die kleine Fassung des Profilbilds (lib/foto.ts) für die
+  // Kopfzeile — leer, wenn es keine gibt.
+  imageKlein: text("image_klein"),
   // App-Erweiterung (NICHT von Better Auth verwaltet — beim Regenerieren dieser
   // Datei via auth:generate wieder ergänzen): Profilfelder. `name` bleibt der
   // abgeleitete Anzeigename (Vorname + Nachname); `initials` überschreibt die

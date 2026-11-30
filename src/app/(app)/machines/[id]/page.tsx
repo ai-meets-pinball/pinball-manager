@@ -375,7 +375,11 @@ export default async function MachineDetailPage({
           {/* Foto als Teil der Identität mit in den Kopf (ui/foto-zoom.tsx:
               eigenes Seitenverhältnis, Klick öffnet groß). */}
           {machine.fotoUrl ? (
-            <FotoZoom src={machine.fotoUrl} alt={modellName(machine)} />
+            <FotoZoom
+              src={machine.fotoKleinUrl ?? machine.fotoUrl}
+              gross={machine.fotoMittelUrl ?? machine.fotoUrl}
+              alt={modellName(machine)}
+            />
           ) : null}
           <div>
             <div className="flex flex-wrap items-center gap-3">

@@ -10,7 +10,7 @@ import { isClubMember, requireMachineWrite } from "@/lib/session";
 import { mitStatusNachzug } from "@/db/machine-status-core";
 import { benachrichtigeUeberNeuenFehler } from "@/db/whatsapp-benachrichtigung";
 import { maileEigentuemerUeberNeuenFehler } from "@/db/fehler-mail-benachrichtigung";
-import { uebernehmeUploads } from "@/lib/storage";
+import { mitFassungen, uebernehmeUploads } from "@/lib/storage";
 import { faultEditSchema, faultSchema } from "@/lib/validators";
 import type { FormState } from "@/db/actions/form-state";
 
@@ -51,9 +51,10 @@ export async function createFault(
       .returning({ id: faults.id }),
   );
   if (urls.length > 0) {
-    await db
-      .insert(faultImages)
-      .values(urls.map((url) => ({ faultId: neu.id, url })));
+    const fotos = await mitFassungen("fehlerfoto", urls);
+    await db.insert(faultImages).values(
+      fotos.map((f) => ({ faultId: neu.id, url: f.url, kleinUrl: f.klein, mittelUrl: f.mittel })),
+    );
   }
 
   // Benachrichtigungen per after(): sie laufen, NACHDEM die Antwort raus ist —

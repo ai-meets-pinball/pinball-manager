@@ -146,6 +146,7 @@ export const auth = betterAuth({
       firstName: { type: "string", required: false, input: false },
       lastName: { type: "string", required: false, input: false },
       initials: { type: "string", required: false, input: false },
+      imageKlein: { type: "string", required: false, input: false },
     },
     changeEmail: {
       enabled: true,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dokumentContentType,
+  pruefeFassungPfad,
   pruefeUploadPfad,
   pruefeUploadUrls,
   uploadPraefix,
@@ -105,5 +106,45 @@ describe("dokumentContentType", () => {
     expect(dokumentContentType("seite.html")).toBeNull();
     expect(dokumentContentType("logo.svg")).toBeNull();
     expect(dokumentContentType("ohne-endung")).toBeNull();
+  });
+});
+
+describe("pruefeFassungPfad (Token für eine verkleinerte Fassung)", () => {
+  it("neben dem eigenen Original: ja", () => {
+    expect(pruefeFassungPfad("fehlerfoto", "u1", "fault-images/u1/a-X.klein.jpg")).toBe(true);
+    expect(pruefeFassungPfad("fehlerfoto", "u1", "fault-images/u1/a-X.mittel.jpg")).toBe(true);
+    expect(pruefeFassungPfad("fehlerfoto", "gast", "fault-images/gast/a-X.klein.jpg")).toBe(true);
+  });
+
+  it("nur Fassungen, die es für den Zweck gibt", () => {
+    expect(pruefeFassungPfad("avatar", "u1", "avatars/u1/a.klein.jpg")).toBe(true);
+    expect(pruefeFassungPfad("avatar", "u1", "avatars/u1/a.mittel.jpg")).toBe(false);
+    expect(pruefeFassungPfad("feedback", "u1", "feedback/u1/a.klein.jpg")).toBe(false);
+    expect(pruefeFassungPfad("dokument", "u1", "machine-docs/u1/a.klein.jpg")).toBe(false);
+  });
+
+  it("kein Original und kein anderer Typ", () => {
+    expect(pruefeFassungPfad("fehlerfoto", "u1", "fault-images/u1/a-X.jpg")).toBe(false);
+    expect(pruefeFassungPfad("fehlerfoto", "u1", "fault-images/u1/a-X.klein.png")).toBe(false);
+  });
+
+  it("fremder Ordner: nur mit `fremde`, und nie außerhalb des Zwecks", () => {
+    const fremd = "fault-images/u2/a-X.klein.jpg";
+    expect(pruefeFassungPfad("fehlerfoto", "u1", fremd)).toBe(false);
+    expect(pruefeFassungPfad("fehlerfoto", "u1", fremd, true)).toBe(true);
+    expect(pruefeFassungPfad("fehlerfoto", "u1", "fault-images/gast/a-X.klein.jpg", true)).toBe(true);
+    for (const p of [
+      "avatars/u2/a.klein.jpg",
+      "fault-images/u2/sub/a.klein.jpg",
+      "fault-images/../avatars/u2/a.klein.jpg",
+      "fault-images/a.klein.jpg",
+      "fault-images//a.klein.jpg",
+    ]) {
+      expect(pruefeFassungPfad("fehlerfoto", "u1", p, true), p).toBe(false);
+    }
+  });
+
+  it("Gast bleibt auf Fehlerfotos beschränkt", () => {
+    expect(pruefeFassungPfad("avatar", "gast", "avatars/gast/a.klein.jpg")).toBe(false);
   });
 });

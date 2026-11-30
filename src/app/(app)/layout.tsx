@@ -20,7 +20,7 @@ export default async function AppLayout({
     <div className="min-h-screen">
       <Nav
         userName={user.name ?? user.email}
-        avatar={user.image ?? null}
+        avatar={user.imageKlein ?? user.image ?? null}
         kuerzel={initialen(user)}
         isSuperAdmin={isSuperAdmin(user)}
         istKurator={kannKuratieren(user)}

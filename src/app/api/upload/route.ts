@@ -1,9 +1,13 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getMachineByQrToken, getSammlungByToken } from "@/db/queries";
-import { getCurrentUserFrisch, requireMachineWrite } from "@/lib/session";
+import { fassungVon } from "@/lib/foto";
+import { getCurrentUserFrisch, isSuperAdmin, requireMachineWrite } from "@/lib/session";
 import {
+  FASSUNG_MAX_BYTES,
+  FASSUNG_TYP,
   istUploadZweck,
+  pruefeFassungPfad,
   pruefeUploadPfad,
   uploadPraefix,
   UPLOAD_ZWECKE,
@@ -25,6 +29,12 @@ import {
 
   Das Token begrenzt Typen und Größe je Zweck. Die echte Prüfung der Bytes
   passiert beim Speichern (lib/storage.ts uebernehmeUploads).
+
+  Verkleinerte FASSUNGEN (lib/foto.ts) legt der Browser neben sein Original:
+  gleiche Berechtigung, aber fester Name (kein Zufalls-Suffix — der Server
+  findet die Fassung über den Namen des Originals), nur JPEG, höchstens 2 MB.
+  `nachtrag`: der Super-Admin trägt Fassungen für ALTE Fotos nach, auch in den
+  Ordnern anderer, und darf dabei überschreiben.
 */
 const CODE_RE = /^[0-9a-f]{8,32}$/i;
 
@@ -33,18 +43,24 @@ type Payload = {
   machineId?: string;
   token?: string;
   code?: string;
+  nachtrag?: string;
 };
 
 function leseNutzlast(roh: string | null): Payload {
   const p = JSON.parse(roh ?? "{}") as Record<string, unknown>;
   if (!istUploadZweck(p.zweck)) throw new Error("Unbekannter Upload-Zweck.");
   const text = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : undefined);
-  return { zweck: p.zweck, machineId: text("machineId"), token: text("token"), code: text("code") };
+  return { zweck: p.zweck, machineId: text("machineId"), token: text("token"), code: text("code"), nachtrag: text("nachtrag") };
 }
 
 /** Prüft die Berechtigung und liefert das Uploader-Segment (Nutzer-ID/„gast"). */
 async function berechtige(p: Payload): Promise<string> {
   const user = await getCurrentUserFrisch();
+
+  if (p.nachtrag !== undefined) {
+    if (!user || !isSuperAdmin(user)) throw new Error("Nur Super-Admin.");
+    return user.id;
+  }
 
   if (p.zweck === "fehlerfoto") {
     if (p.token !== undefined) {
@@ -100,7 +116,20 @@ export async function POST(request: Request): Promise<NextResponse> {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const p = leseNutzlast(clientPayload);
         const uploader = await berechtige(p);
-        if (!pruefeUploadPfad(p.zweck, uploader, pathname)) {
+        const nachtrag = p.nachtrag !== undefined;
+        if (fassungVon(pathname)) {
+          if (!pruefeFassungPfad(p.zweck, uploader, pathname, nachtrag)) {
+            throw new Error("Ungültiger Upload-Pfad.");
+          }
+          return {
+            allowedContentTypes: [FASSUNG_TYP],
+            maximumSizeInBytes: FASSUNG_MAX_BYTES,
+            addRandomSuffix: false,
+            allowOverwrite: nachtrag,
+          };
+        }
+        // Der Nachtrag legt nur Fassungen an, nie ein Original.
+        if (nachtrag || !pruefeUploadPfad(p.zweck, uploader, pathname)) {
           throw new Error("Ungültiger Upload-Pfad.");
         }
         const regel = UPLOAD_ZWECKE[p.zweck];

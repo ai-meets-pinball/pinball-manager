@@ -206,6 +206,7 @@ export async function getMachineByQrToken(token: string) {
       modell: true,
       baujahr: true,
       fotoUrl: true,
+      fotoKleinUrl: true,
       ownerId: true,
       clubId: true,
     },
@@ -220,6 +221,7 @@ export type SammlungMaschine = {
   modell: string;
   baujahr: number | null;
   fotoUrl: string | null;
+  fotoKleinUrl: string | null;
   status: string;
 };
 
@@ -239,6 +241,7 @@ async function sammlungMaschinen(where: SQL): Promise<SammlungMaschine[]> {
       modell: machines.modell,
       baujahr: machines.baujahr,
       fotoUrl: machines.fotoUrl,
+      fotoKleinUrl: machines.fotoKleinUrl,
       status: machines.status,
     })
     .from(machines)
@@ -490,10 +493,11 @@ export async function getMachineFaults(
       melderName: sql<
         string | null
       >`coalesce(${user.name}, ${faults.gemeldetVonName} || ' (Gast)')`,
-      // Angehängte Fotos (URLs) — eine Abfrage, korrelierter array_agg.
+      // Angehängte Fotos samt verkleinerten Fassungen — eine Abfrage,
+      // korrelierter json_agg.
       bilder: sql<
-        string[]
-      >`(select coalesce(array_agg(${faultImages.url} order by ${faultImages.createdAt}), '{}') from ${faultImages} where ${faultImages.faultId} = ${faults.id})`,
+        { url: string; klein: string | null; mittel: string | null }[]
+      >`(select coalesce(json_agg(json_build_object('url', ${faultImages.url}, 'klein', ${faultImages.kleinUrl}, 'mittel', ${faultImages.mittelUrl}) order by ${faultImages.createdAt}), '[]'::json) from ${faultImages} where ${faultImages.faultId} = ${faults.id})`,
       // Verknüpfte Reparaturen (für „Lösung" an der Zeile, lib/loesung.ts) —
       // ebenfalls korreliert in DERSELBEN Abfrage, kein zweiter Rundgang.
       reparaturenRoh: sql<

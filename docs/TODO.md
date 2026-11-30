@@ -118,6 +118,27 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Hochgeladene Fotos in drei Größen** (2.04). Ein Upload (Fehlerfoto,
+  Maschinenfoto, Profilbild) bleibt als Original liegen; der BROWSER erzeugt
+  gleich danach zwei verkleinerte Fassungen und legt sie daneben —
+  `<name>.klein.jpg` (512 px) und `<name>.mittel.jpg` (1600 px; fürs
+  Profilbild nur die kleine). Beim Speichern prüft der Server sie (echtes
+  JPEG, höchstens 2 MB) und trägt ihre Adressen ein (Migration 0066:
+  `machines.foto_klein_url/foto_mittel_url`, `fault_images.klein_url/
+  mittel_url`, `user.image_klein`). Listen, Kacheln und Kopfzeile zeigen die
+  kleine, das Antippen öffnet die mittlere; fehlt eine, die nächstgrößere.
+  Regeln in `lib/foto.ts` (Namen, Maße) und `lib/upload-zweck.ts` (wer darf
+  welche Fassung ablegen), Verkleinern in `lib/bild-verkleinern.ts`, Prüfen
+  in `lib/storage.ts` (`fassungenZu`).
+  Im Browser statt auf dem Server, weil Vercels `putImage` nur OIDC annimmt
+  und damit weder lokal noch in der E2E-Suite prüfbar wäre.
+  Alte Fotos: **Admin → Fotos** listet alle ohne kleine Fassung; ein Knopf
+  erzeugt sie im Browser des Super-Admins und trägt sie ein (Token-Zusatz
+  `nachtrag`, nur Super-Admin, auch in fremden Ordnern). Bestand am
+  2026-11-30: 15 Fehlerfotos (13 im Ordner „gast"), 5 Maschinenfotos,
+  1 Profilbild.
+  **Reihenfolge beim Ausrollen:** Migration 0066 VOR dem Deploy — der
+  Aufräum-Job und die Sitzung lesen die neuen Spalten.
 - **Formulare lesen die Sitzung immer aus der Datenbank** (2.03). Nachzug zum
   Session-Cache aus 2.02, angestoßen von der Sicherheitsprüfung des Commits:
   mit gültigem Cache-Cookie hätte ein gelöschtes Konto bzw. eine beendete
@@ -144,9 +165,7 @@ Nicht in 1a:
   Listen (Maschinenliste, Sammel-QR-Seite) zeigen für OPDB-Katalogbilder die
   Fassung „-small" (≈ 15–30 KB) statt „-medium" (≈ 50–120 KB); Regel
   `listenFoto` in `lib/foto.ts`. Betrifft 282 von 287 Maschinenfotos.
-  **Offen — eigene Fotos verkleinern:** `putImage` aus `@vercel/blob` nimmt
-  nur OIDC-Anmeldung an, kein Lese-/Schreib-Token — lokal und in der E2E-Suite
-  also nicht prüfbar. Entscheidung über den Weg liegt bei Frank.
+  Eigene Fotos verkleinern kam mit 2.04.
 - **Ursache des „Abfragen hängen für immer" gefunden, Abstand vergrößert** (2.01).
   Sonde gegen Production (nur lesend): sind alle Verbindungen des Treibers
   beschäftigt, schickt postgres-js weitere Abfragen per Pipelining auf eine

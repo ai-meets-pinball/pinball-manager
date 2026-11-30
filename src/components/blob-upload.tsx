@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { AlertTriangle, CheckCircle2, Paperclip, X } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { ladeFassungen } from "@/lib/bild-verkleinern";
 import {
   BILD_TYPEN,
   dokumentContentType,
@@ -138,6 +139,15 @@ export function useBlobUpload(kontext: UploadKontext) {
               contentType: typ,
             },
           );
+          // Verkleinerte Fassungen daneben legen (lib/foto.ts). Gelingt das
+          // nicht — der Browser kann das Format nicht lesen, die Verbindung
+          // reißt —, gilt das Foto trotzdem: die Ansichten zeigen dann das
+          // Original.
+          try {
+            await ladeFassungen(kontext.zweck, blob.pathname, d.file, felder);
+          } catch (e) {
+            console.warn("Foto ohne verkleinerte Fassungen gespeichert:", e);
+          }
           setze(d.id, { zustand: "ok", url: blob.url });
         } catch {
           setze(d.id, { zustand: "fehler" });

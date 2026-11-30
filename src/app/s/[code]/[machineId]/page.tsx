@@ -5,6 +5,7 @@ import { SammelFehlerForm } from "@/components/sammel-fehler-form";
 import { getSammlungByToken } from "@/db/queries";
 import { getCurrentUser } from "@/lib/session";
 import { modellName } from "@/lib/format";
+import { listenFoto } from "@/lib/foto";
 
 /*
   Melde-Formular für EIN aus der Sammlung gewähltes Gerät. Die machineId muss zur
@@ -41,7 +42,7 @@ export default async function SammlungMeldenPage({
         {maschine.fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={maschine.fotoUrl}
+            src={listenFoto(maschine.fotoUrl, maschine.fotoKleinUrl)!}
             alt={modellName(maschine)}
             className="h-16 w-16 flex-none rounded-[var(--radius)] bg-[var(--color-inset)] object-contain"
           />

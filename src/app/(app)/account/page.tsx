@@ -43,7 +43,7 @@ export default async function AccountPage() {
   // Better-Auth-Session kennt die App-Erweiterungen nicht.
   const profil = await db.query.user.findFirst({
     where: eq(userTable.id, user.id),
-    columns: { firstName: true, lastName: true, initials: true, image: true },
+    columns: { firstName: true, lastName: true, initials: true, image: true, imageKlein: true },
   });
   const shareSettings = await getSettingsFor("user", user.id);
   // WhatsApp: globale Nummer + Clubs, für die das Opt-in aktiv ist.
@@ -114,7 +114,7 @@ export default async function AccountPage() {
             vorname={profil?.firstName ?? null}
             nachname={profil?.lastName ?? null}
             initialenWert={profil?.initials ?? null}
-            avatar={profil?.image ?? null}
+            avatar={profil?.imageKlein ?? profil?.image ?? null}
             name={user.name}
             email={user.email}
           />

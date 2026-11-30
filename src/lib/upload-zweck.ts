@@ -16,6 +16,8 @@
   Logos laufen deshalb weiter durchs Formular (klein genug, siehe storage.ts).
 */
 
+import { fassungVon, type FotoFassung } from "@/lib/foto";
+
 const MB = 1024 * 1024;
 
 export const BILD_TYPEN = [
@@ -50,21 +52,29 @@ type Zweck = {
   maxAnzahl: number;
   /** Dürfen Gäste (ohne Konto) hochladen? Nur beim Melden per QR-Code. */
   gast: boolean;
+  /** Verkleinerte Fassungen, die der Browser dazulegt (lib/foto.ts). Das
+      Profilbild ist nie groß zu sehen — ihm reicht die kleine. */
+  fassungen: readonly FotoFassung[];
 };
 
 export const UPLOAD_ZWECKE = {
-  fehlerfoto: { ordner: "fault-images/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 5, gast: true },
-  maschinenfoto: { ordner: "machine-photos/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false },
-  avatar: { ordner: "avatars/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false },
-  feedback: { ordner: "feedback/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false },
+  fehlerfoto: { ordner: "fault-images/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 5, gast: true, fassungen: ["mittel", "klein"] },
+  maschinenfoto: { ordner: "machine-photos/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false, fassungen: ["mittel", "klein"] },
+  avatar: { ordner: "avatars/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false, fassungen: ["klein"] },
+  feedback: { ordner: "feedback/", typen: BILD_TYPEN, maxBytes: 10 * MB, maxAnzahl: 1, gast: false, fassungen: [] },
   dokument: {
     ordner: "machine-docs/",
     typen: [...new Set(Object.values(DOKUMENT_TYPEN))],
     maxBytes: 25 * MB,
     maxAnzahl: 1,
     gast: false,
+    fassungen: [],
   },
 } satisfies Record<string, Zweck>;
+
+/** Eine Fassung ist ein JPEG von höchstens 1600 px — 2 MB sind reichlich. */
+export const FASSUNG_TYP = "image/jpeg";
+export const FASSUNG_MAX_BYTES = 2 * MB;
 
 export type UploadZweck = keyof typeof UPLOAD_ZWECKE;
 
@@ -95,6 +105,31 @@ export function pruefeUploadPfad(
 ): boolean {
   if (uploader === "gast" && !UPLOAD_ZWECKE[zweck].gast) return false;
   return unterPraefix(zweck, uploader, pfad);
+}
+
+/*
+  Darf für diesen Pfad das Token einer FASSUNG ausgestellt werden? Der Pfad
+  muss eine Fassung sein, die es für den Zweck gibt, und im eigenen Ordner
+  liegen — wie das Original, neben dem sie liegt. `fremde` (nur Super-Admin,
+  beim Nachtragen alter Fotos): auch im Ordner eines anderen Uploaders, aber
+  weiter nur im Ordner des Zwecks.
+*/
+export function pruefeFassungPfad(
+  zweck: UploadZweck,
+  uploader: string,
+  pfad: string,
+  fremde = false,
+): boolean {
+  const fassung = fassungVon(pfad);
+  if (!fassung || !(UPLOAD_ZWECKE[zweck].fassungen as readonly string[]).includes(fassung)) {
+    return false;
+  }
+  if (pruefeUploadPfad(zweck, uploader, pfad)) return true;
+  if (!fremde) return false;
+  const ordner = UPLOAD_ZWECKE[zweck].ordner;
+  if (!pfad.startsWith(ordner)) return false;
+  const [besitzer, datei, ...mehr] = pfad.slice(ordner.length).split("/");
+  return mehr.length === 0 && DATEINAME.test(besitzer ?? "") && DATEINAME.test(datei ?? "") && !pfad.includes("..");
 }
 
 /*

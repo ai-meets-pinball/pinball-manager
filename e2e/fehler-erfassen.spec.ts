@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { del } from "@vercel/blob";
+import { del, head } from "@vercel/blob";
 import { addFault, addRepair, createMachine, sql, userIdByEmail } from "./helpers/db";
 import { loginAs, USERS } from "./helpers/auth";
+import { png } from "./helpers/png";
 
 /*
   Feedback-Runde 15.10.: neue Kategorien (Amu), „Speichern & nächster Fehler"
@@ -13,6 +14,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
+
 test.describe("Fehler erfassen", () => {
   let machineId: string;
 
@@ -41,12 +43,76 @@ test.describe("Fehler erfassen", () => {
     await page.waitForURL((u) => u.pathname === `/machines/${machineId}`);
 
     const [r] = await sql`
-      SELECT fi.url FROM fault_images fi JOIN faults f ON f.id = fi.fault_id
+      SELECT fi.url, fi.klein_url, fi.mittel_url FROM fault_images fi JOIN faults f ON f.id = fi.fault_id
       WHERE f.machine_id = ${machineId} AND f.beschreibung = 'E2E Fehler mit Foto'`;
     hochgeladen.push(r.url as string);
     expect(new URL(r.url as string).host).toMatch(/\.public\.blob\.vercel-storage\.com$/);
     const res = await fetch(r.url as string, { method: "HEAD" });
     expect(res.headers.get("content-type")).toBe("image/png");
+    // 1 × 1 Pixel: schon klein genug, es gibt keine Fassungen.
+    expect([r.klein_url, r.mittel_url]).toEqual([null, null]);
+  });
+
+  test("großes Foto: der Browser legt zwei verkleinerte Fassungen dazu, die Ansicht nutzt sie", async ({ page }) => {
+    await loginAs(page, USERS.owner);
+    await page.goto(`/machines/${machineId}/faults/new`);
+    await page.getByLabel("Beschreibung / Symptom").fill("E2E Fehler mit großem Foto");
+    await page
+      .locator('input[type="file"][accept="image/*"]')
+      .setInputFiles({ name: "gross.png", mimeType: "image/png", buffer: png(2400, 1800) });
+    await expect(page.locator('input[name="bildUrl"]')).toHaveCount(1, { timeout: 60_000 });
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await page.waitForURL((u) => u.pathname === `/machines/${machineId}`);
+
+    const [r] = await sql`
+      SELECT fi.url, fi.klein_url, fi.mittel_url FROM fault_images fi JOIN faults f ON f.id = fi.fault_id
+      WHERE f.machine_id = ${machineId} AND f.beschreibung = 'E2E Fehler mit großem Foto'`;
+    const { url, klein_url: klein, mittel_url: mittel } = r as Record<string, string>;
+    hochgeladen.push(url, klein, mittel);
+    const ohneEndung = url.replace(/\.png$/, "");
+    expect(klein).toBe(`${ohneEndung}.klein.jpg`);
+    expect(mittel).toBe(`${ohneEndung}.mittel.jpg`);
+
+    // Echte JPEGs in den verlangten Maßen — im Browser nachgemessen.
+    const masse = (quelle: string) =>
+      page.evaluate(async (q) => {
+        const antwort = await fetch(q);
+        const bild = await createImageBitmap(await antwort.blob());
+        return [antwort.headers.get("content-type"), bild.width, bild.height];
+      }, quelle);
+    expect(await masse(klein)).toEqual(["image/jpeg", 512, 384]);
+    expect(await masse(mittel)).toEqual(["image/jpeg", 1600, 1200]);
+
+    // Die Kachel zeigt die kleine Fassung, das Antippen öffnet die mittlere.
+    await page.goto(`/machines/${machineId}?bereich=fehler`);
+    const kachel = page.getByRole("link", { name: "Foto zum Fehler" }).filter({ has: page.locator(`img[src="${klein}"]`) });
+    await expect(kachel).toHaveAttribute("href", mittel);
+  });
+
+  test("Admin → Fotos trägt fehlende Fassungen nach — auch im Ordner eines anderen", async ({ page }) => {
+    // Das große Foto von eben, als wäre es von früher: keine Fassungen
+    // verzeichnet. Die Dateien bleiben liegen — der Nachtrag überschreibt sie
+    // (ein gelöschter und gleich wieder angelegter Pfad liefert aus dem CDN
+    // noch bis zu einer Minute „nicht gefunden").
+    const [alt] = await sql`
+      SELECT fi.id, fi.url, fi.klein_url, fi.mittel_url FROM fault_images fi JOIN faults f ON f.id = fi.fault_id
+      WHERE f.machine_id = ${machineId} AND f.beschreibung = 'E2E Fehler mit großem Foto'`;
+    await sql`UPDATE fault_images SET klein_url = NULL, mittel_url = NULL WHERE id = ${alt.id}`;
+    const vorher = (await head(alt.klein_url as string)).uploadedAt;
+
+    await loginAs(page, USERS.admin);
+    await page.goto("/admin/fotos");
+    await expect(page.getByText(new URL(alt.url as string).pathname.slice(1))).toBeVisible();
+    await page.getByRole("button", { name: /Kleine Fassungen erzeugen/ }).click();
+    await expect(page.getByRole("status")).toContainText("nachgetragen", { timeout: 90_000 });
+
+    const [neu] = await sql`SELECT klein_url, mittel_url FROM fault_images WHERE id = ${alt.id}`;
+    expect([neu.klein_url, neu.mittel_url]).toEqual([alt.klein_url, alt.mittel_url]);
+    // Wirklich neu hochgeladen (vom Admin, in den Ordner des Owners), nicht
+    // bloß die alte Datei wiedergefunden.
+    const jetzt = await head(neu.klein_url as string);
+    expect(jetzt.contentType).toBe("image/jpeg");
+    expect(jetzt.uploadedAt.getTime()).toBeGreaterThan(vorher.getTime());
   });
 
   test("Speichern & nächster: zwei Fehler am Stück, neue Kategorie", async ({ page }) => {

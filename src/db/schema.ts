@@ -371,6 +371,10 @@ export const machines = pgTable("machines", {
   opdbRef: text("opdb_ref"),
   ipdbRef: text("ipdb_ref"),
   fotoUrl: text("foto_url"),
+  // Verkleinerte Fassungen eines HOCHGELADENEN Fotos (lib/foto.ts) — leer bei
+  // Katalogbildern von OPDB und bei Fotos, zu denen es (noch) keine gibt.
+  fotoKleinUrl: text("foto_klein_url"),
+  fotoMittelUrl: text("foto_mittel_url"),
   // QR-Melde-Code: wer den QR-Code der Maschine scannt (physischer Zugang),
   // darf über /m/<code> einen Fehler melden — auch ohne Konto. Bewusst ein
   // EIGENES Geheimnis statt der Maschinen-id: die id kursiert in App-URLs,
@@ -434,6 +438,9 @@ export const faultImages = pgTable("fault_images", {
     .notNull()
     .references(() => faults.id, { onDelete: "cascade" }),
   url: text("url").notNull(),
+  // Verkleinerte Fassungen (lib/foto.ts) — leer, wenn es keine gibt.
+  kleinUrl: text("klein_url"),
+  mittelUrl: text("mittel_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

@@ -1,6 +1,9 @@
-import { del, head, put } from "@vercel/blob";
+import { BlobNotFoundError, del, head, put } from "@vercel/blob";
+import { FOTO_FASSUNGEN, fassungPfad, type FotoFassung } from "@/lib/foto";
 import {
   BILD_TYPEN,
+  FASSUNG_MAX_BYTES,
+  FASSUNG_TYP,
   pruefeUploadUrls,
   UPLOAD_ZWECKE,
   type UploadZweck,
@@ -134,6 +137,65 @@ export async function uebernehmeUpload(
   if (wert === null || wert === "") return null;
   const [url] = await uebernehmeUploads(zweck, uploader, [wert]);
   return url ?? null;
+}
+
+export type Fassungen = Record<FotoFassung, string | null>;
+
+export const OHNE_FASSUNGEN: Fassungen = { klein: null, mittel: null };
+
+/*
+  Sucht die verkleinerten Fassungen zu einem übernommenen Foto (lib/foto.ts):
+  der Browser hat sie unter festem Namen neben das Original gelegt. Eine
+  Fassung zählt nur, wenn sie wirklich ein JPEG in erlaubter Größe ist — sonst
+  wird sie gelöscht und fehlt eben (die Ansicht zeigt dann das Original).
+  Fehlt sie von vornherein, ist das kein Fehler: kleines Bild, alter Browser.
+*/
+export async function fassungenZu(zweck: UploadZweck, url: string): Promise<Fassungen> {
+  const eine = async (fassung: FotoFassung): Promise<string | null> => {
+    if (!(UPLOAD_ZWECKE[zweck].fassungen as readonly string[]).includes(fassung)) return null;
+    const kandidat = fassungPfad(url, fassung);
+    let meta;
+    try {
+      meta = await head(kandidat);
+    } catch (e) {
+      if (e instanceof BlobNotFoundError) return null;
+      throw e;
+    }
+    const echt =
+      meta.contentType.split(";")[0].trim() === FASSUNG_TYP &&
+      meta.size <= FASSUNG_MAX_BYTES &&
+      erkenneBildtyp(await kopfBytes(kandidat)) === FASSUNG_TYP;
+    if (!echt) {
+      await del(kandidat);
+      return null;
+    }
+    return kandidat;
+  };
+  const namen = Object.keys(FOTO_FASSUNGEN) as FotoFassung[];
+  const urls = await Promise.all(namen.map(eine));
+  return Object.fromEntries(namen.map((n, i) => [n, urls[i]])) as Fassungen;
+}
+
+/*
+  fassungenZu für mehrere übernommene Fotos — und nachsichtig: scheitert die
+  Suche (Speicher nicht erreichbar), wird das Foto OHNE Fassungen gespeichert
+  und der Grund geloggt. Eine Fehlermeldung darf nicht an einem Vorschaubild
+  hängen; nachtragen lässt es sich später (Admin → Fotos).
+*/
+export async function mitFassungen(
+  zweck: UploadZweck,
+  urls: string[],
+): Promise<({ url: string } & Fassungen)[]> {
+  return Promise.all(
+    urls.map(async (url) => {
+      try {
+        return { url, ...(await fassungenZu(zweck, url)) };
+      } catch (e) {
+        console.error("[foto-fassungen]", url, (e as Error).message);
+        return { url, ...OHNE_FASSUNGEN };
+      }
+    }),
+  );
 }
 
 /** Höchstzahl Fotos je Fehlermeldung (angemeldet wie Gast). */

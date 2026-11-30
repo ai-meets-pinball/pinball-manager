@@ -77,30 +77,36 @@ export async function loescheNutzer(userId: string, fallbackId: string): Promise
   // ── Storage-Objekte einsammeln, VOR dem DB-Löschen (Cascade räumt kein
   //    Datei-Speicher; sonst Waisen). ──
   const meineMaschinen = await db
-    .select({ id: machines.id, fotoUrl: machines.fotoUrl })
+    .select({
+      id: machines.id,
+      fotoUrl: machines.fotoUrl,
+      fotoKleinUrl: machines.fotoKleinUrl,
+      fotoMittelUrl: machines.fotoMittelUrl,
+    })
     .from(machines)
     .where(and(eq(machines.ownerId, userId), isNull(machines.clubId)));
   const privatIds = meineMaschinen.map((m) => m.id);
 
   const urls: (string | null)[] = [];
   const meRow = await db
-    .select({ image: user.image })
+    .select({ image: user.image, imageKlein: user.imageKlein })
     .from(user)
     .where(eq(user.id, userId));
-  urls.push(meRow[0]?.image ?? null);
+  urls.push(meRow[0]?.image ?? null, meRow[0]?.imageKlein ?? null);
   const settings = await db
     .select({ logoUrl: userSettings.logoUrl })
     .from(userSettings)
     .where(eq(userSettings.userId, userId));
   urls.push(...settings.map((s) => s.logoUrl));
-  urls.push(...meineMaschinen.map((m) => m.fotoUrl));
+  // Fotos samt ihren verkleinerten Fassungen (lib/foto.ts).
+  urls.push(...meineMaschinen.flatMap((m) => [m.fotoUrl, m.fotoKleinUrl, m.fotoMittelUrl]));
   if (privatIds.length > 0) {
     const bilder = await db
-      .select({ url: faultImages.url })
+      .select({ url: faultImages.url, klein: faultImages.kleinUrl, mittel: faultImages.mittelUrl })
       .from(faultImages)
       .innerJoin(faults, eq(faultImages.faultId, faults.id))
       .where(inArray(faults.machineId, privatIds));
-    urls.push(...bilder.map((b) => b.url));
+    urls.push(...bilder.flatMap((b) => [b.url, b.klein, b.mittel]));
     const docs = await db
       .select({ url: machineDokumente.url })
       .from(machineDokumente)

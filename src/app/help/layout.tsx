@@ -34,14 +34,14 @@ export default async function HelpLayout({
 
   const profil = await db.query.user.findFirst({
     where: eq(userTable.id, user.id),
-    columns: { image: true, firstName: true, lastName: true, initials: true },
+    columns: { image: true, imageKlein: true, firstName: true, lastName: true, initials: true },
   });
 
   return (
     <div className="min-h-screen">
       <Nav
         userName={user.name ?? user.email}
-        avatar={profil?.image ?? null}
+        avatar={profil?.imageKlein ?? profil?.image ?? null}
         kuerzel={initialen({ ...profil, name: user.name, email: user.email })}
         isSuperAdmin={isSuperAdmin(user)}
         istKurator={kannKuratieren(user)}

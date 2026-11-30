@@ -13,17 +13,21 @@ import { ZoomIn } from "lucide-react";
 */
 export function FotoZoom({
   src,
+  gross,
   alt,
   quadrat = false,
 }: {
   src: string;
+  /** Was sich beim Antippen öffnet — ohne Angabe dasselbe Bild. Bei Uploads
+      zeigt `src` die kleine Fassung und `gross` die mittlere (lib/foto.ts). */
+  gross?: string;
   alt: string;
   /** Festes 80-px-Quadrat (Bild eingepasst) statt freiem Seitenverhältnis. */
   quadrat?: boolean;
 }) {
   return (
     <a
-      href={src}
+      href={gross ?? src}
       target="_blank"
       rel="noopener noreferrer"
       title="Foto vergrößern"

@@ -86,7 +86,7 @@ export default async function SammlungPage({
                 {m.fotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={listenFoto(m.fotoUrl)!}
+                    src={listenFoto(m.fotoUrl, m.fotoKleinUrl)!}
                     alt={modellName(m)}
                     width={48}
                     height={48}

@@ -17,8 +17,8 @@ type Fault = {
   /** Meldeweg (faultSource); "sammel_qr" bekommt ein Kennzeichen. */
   quelle?: string | null;
   melderName?: string | null;
-  /** Angehängte Fotos (URLs). */
-  bilder?: string[];
+  /** Angehängte Fotos samt verkleinerten Fassungen (lib/foto.ts). */
+  bilder?: { url: string; klein: string | null; mittel: string | null }[];
   /** Was die verknüpfte Reparatur gemacht hat (lib/loesung.ts). */
   loesung?: Loesung | null;
 };
@@ -85,8 +85,14 @@ export function FaultList({
             ) : null}
             {fault.bilder && fault.bilder.length > 0 ? (
               <div className="flex flex-wrap gap-2">
-                {fault.bilder.map((url) => (
-                  <FotoZoom key={url} src={url} alt="Foto zum Fehler" quadrat />
+                {fault.bilder.map((b) => (
+                  <FotoZoom
+                    key={b.url}
+                    src={b.klein ?? b.url}
+                    gross={b.mittel ?? b.url}
+                    alt="Foto zum Fehler"
+                    quadrat
+                  />
                 ))}
               </div>
             ) : null}

@@ -64,6 +64,13 @@ Wie einsatzbereit eine Maschine ist: `spielbereit`, `eingeschraenkt` oder
 Hand übersteuert werden.
 _Avoid_: Zustand, Health, Verfügbarkeit
 
+**Fassung** (eines Fotos):
+Eine verkleinerte Kopie eines hochgeladenen Fotos, neben dem **Original**: die
+**kleine** (512 px, für Listen, Kacheln, Kopfzeile) und die **mittlere**
+(1600 px, öffnet sich beim Antippen). Das Original bleibt immer liegen. Ein
+Katalogbild von OPDB hat keine Fassungen.
+_Avoid_: Thumbnail, Vorschaubild, Variante
+
 ## Fälligkeit
 
 Gilt nur für zeitbasierte Wartungspunkte; alle anderen haben keinen Termin.

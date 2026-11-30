@@ -5,6 +5,7 @@ import { getMachineByQrToken } from "@/db/queries";
 import { darfMaschine } from "@/lib/rechte";
 import { getClubRole, getCurrentUser } from "@/lib/session";
 import { modellName } from "@/lib/format";
+import { listenFoto } from "@/lib/foto";
 
 /*
   Öffentliche Melde-Seite hinter dem QR-Code der Maschine (kein Login nötig —
@@ -46,7 +47,7 @@ export default async function MeldenPage({
         {machine.fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={machine.fotoUrl}
+            src={listenFoto(machine.fotoUrl, machine.fotoKleinUrl)!}
             alt={modellName(machine)}
             className="h-12 w-12 flex-none rounded-[var(--radius)] bg-[var(--color-inset)] object-contain"
           />

@@ -12,6 +12,7 @@ type Machine = {
   modell: string;
   baujahr: number | null;
   fotoUrl: string | null;
+  fotoKleinUrl?: string | null;
   club?: { name: string } | null;
 };
 
@@ -43,7 +44,7 @@ export function MachineCard({
         {machine.fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={listenFoto(machine.fotoUrl)!}
+            src={listenFoto(machine.fotoUrl, machine.fotoKleinUrl)!}
             alt={modellName(machine)}
             width={64}
             height={64}

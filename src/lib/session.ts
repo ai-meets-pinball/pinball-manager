@@ -52,6 +52,7 @@ export type SessionUser = {
   /** Profil für den Avatar in der Kopfzeile — kommt mit der Session (auth.ts,
       additionalFields), damit das Layout keine eigene Abfrage braucht. */
   image?: string | null;
+  imageKlein?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   initials?: string | null;
@@ -139,6 +140,7 @@ async function ladeNutzer(kopf: Headers, frisch: boolean): Promise<SessionUser |
     email: u.email,
     roles: keys,
     image: u.image,
+    imageKlein: u.imageKlein,
     firstName: u.firstName,
     lastName: u.lastName,
     initials: u.initials,

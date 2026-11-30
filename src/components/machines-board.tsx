@@ -32,6 +32,7 @@ type Item = {
   kaufdatum: string | null;
   createdAt: Date;
   fotoUrl: string | null;
+  fotoKleinUrl: string | null;
   clubId: string | null;
   club: { name: string } | null;
   wartungFaellig: number;

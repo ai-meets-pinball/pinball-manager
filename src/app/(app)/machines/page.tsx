@@ -109,6 +109,7 @@ export default async function MachinesPage({
     kaufdatum: m.kaufdatum,
     createdAt: m.createdAt,
     fotoUrl: m.fotoUrl,
+    fotoKleinUrl: m.fotoKleinUrl,
     clubId: m.clubId,
     club: m.club,
     wartungFaellig: wartungFaellig.get(m.id) ?? 0,

@@ -36,8 +36,9 @@ function buildCsp(nonce: string): string {
     // Bilder: Vercel Blob (Fotos, Logos) + OPDB + data: (Favicons u. Ä.).
     `img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://img.opdb.org`,
     `font-src 'self'`, // next/font/google wird selbst gehostet
-    // Direkt-Upload: @vercel/blob/client lädt an vercel.com/api/blob hoch.
-    `connect-src 'self' https://vercel.com${dev ? " ws:" : ""}`, // Dev: HMR-WebSocket
+    // Direkt-Upload: @vercel/blob/client lädt an vercel.com/api/blob hoch. Der
+    // Blob-Host: Admin → Fotos lädt alte Originale, um sie zu verkleinern.
+    `connect-src 'self' https://vercel.com https://*.public.blob.vercel-storage.com${dev ? " ws:" : ""}`, // Dev: HMR-WebSocket
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
