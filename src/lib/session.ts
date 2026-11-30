@@ -127,6 +127,18 @@ export const getCurrentUser = cache(
   },
 );
 
+/** Nach einer Änderung am eigenen Nutzer-Datensatz (Name, Bild) aufrufen:
+    liest die Sitzung an ihrem Cache vorbei aus der Datenbank und stellt das
+    Cookie neu aus (lib/session-cache.ts) — sonst zeigte die Kopfzeile bis zu
+    fünf Minuten den alten Stand. Nur in Server Actions und API-Routen; eine
+    Seite kann kein Cookie setzen. */
+export async function sessionCacheErneuern(): Promise<void> {
+  await auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+}
+
 /** Erzwingt eine Anmeldung; leitet sonst auf /login um — mit dem aktuellen
     Pfad als Rücksprungziel (?von=, gesetzt vom Proxy), damit Deep-Links wie
     gescannte QR-Ziele die Anmeldung überleben. */

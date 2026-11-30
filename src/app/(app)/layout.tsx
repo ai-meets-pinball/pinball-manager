@@ -1,5 +1,6 @@
 import { Nav } from "@/components/nav";
 import { BottomNav } from "@/components/bottom-nav";
+import { SessionCache } from "@/components/session-cache";
 import { initialen } from "@/lib/format";
 import { isSuperAdmin, kannKuratieren, requireUser } from "@/lib/session";
 
@@ -29,6 +30,7 @@ export default async function AppLayout({
         {children}
       </main>
       <BottomNav />
+      <SessionCache />
     </div>
   );
 }

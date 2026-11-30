@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SearchToolbar } from "@/components/ui/search-toolbar";
 import { getSammlungByToken } from "@/db/queries";
 import { modellName } from "@/lib/format";
+import { listenFoto } from "@/lib/foto";
 
 /* Ab so vielen Geräten lohnt ein Suchfeld — darunter wäre es nur Rauschen. */
 const SUCHE_AB = 6;
@@ -85,7 +86,7 @@ export default async function SammlungPage({
                 {m.fotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={m.fotoUrl}
+                    src={listenFoto(m.fotoUrl)!}
                     alt={modellName(m)}
                     width={48}
                     height={48}

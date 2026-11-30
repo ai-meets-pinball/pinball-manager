@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { account, session, user, verification } from "@/db/auth-schema";
 import { invitations, loginLog } from "@/db/schema";
 import { geraetetyp } from "@/lib/geraetetyp";
+import { SESSION_CACHE_SEKUNDEN } from "@/lib/session-cache";
 import { istSuperAdminEmail } from "@/lib/super-admins";
 import {
   sendChangeEmailVerification,
@@ -115,6 +116,14 @@ export const auth = betterAuth({
         },
       },
     },
+  },
+  /*
+    Sitzung samt Profil fünf Minuten im signierten Cookie halten: solange es
+    gilt, liest getSession die Datenbank nicht. Wie das Cookie frisch bleibt
+    und was das für entzogene Konten heißt: lib/session-cache.ts.
+  */
+  session: {
+    cookieCache: { enabled: true, maxAge: SESSION_CACHE_SEKUNDEN },
   },
   // Offener Sign-up braucht eine Bremse gegen Massenanmeldungen. Better Auth
   // limitiert in Produktion standardmäßig (10 s / 100 Anfragen je IP); hier

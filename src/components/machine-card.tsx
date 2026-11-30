@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, TriangleAlert, Users, Wrench } from "lucide-react";
 import { CountPill } from "@/components/ui/count-pill";
 import { modellName } from "@/lib/format";
+import { listenFoto } from "@/lib/foto";
 
 type Machine = {
   id: string;
@@ -42,7 +43,7 @@ export function MachineCard({
         {machine.fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={machine.fotoUrl}
+            src={listenFoto(machine.fotoUrl)!}
             alt={modellName(machine)}
             width={64}
             height={64}

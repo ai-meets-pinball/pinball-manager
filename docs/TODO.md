@@ -118,6 +118,25 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Session-Cache im Cookie, Katalogfotos klein in Listen** (2.02).
+  Better Auth `cookieCache` (5 min): solange das signierte Cookie gilt, liest
+  eine Seite Sitzung und Nutzer nicht aus der Datenbank — fester Anteil je
+  Seite 3 → 1 Abfrage (gemessen auf der E2E-DB, Termine: 6 → 4). Eine Seite
+  kann das Cookie nicht selbst erneuern; das tut der Browser im Hintergrund
+  (`components/session-cache.tsx`): beim Laden und beim Seitenwechsel, sobald
+  es vier Minuten alt ist — nie im Leerlauf. Regel in `lib/session-cache.ts`.
+  Profil speichern stellt das Cookie sofort neu aus (`sessionCacheErneuern`),
+  sonst zeigte die Kopfzeile den alten Namen. Preis: ein gelöschtes Konto oder
+  eine auf einem anderen Gerät beendete Sitzung gilt bis zu fünf Minuten
+  weiter; Rollen kommen weiter bei jedem Aufruf aus der Datenbank. Der in 2.01
+  erwogene Weg über den Proxy wurde verworfen: er hätte Auth und Datenbank in
+  den Proxy geholt, der vor JEDER Seite läuft.
+  Listen (Maschinenliste, Sammel-QR-Seite) zeigen für OPDB-Katalogbilder die
+  Fassung „-small" (≈ 15–30 KB) statt „-medium" (≈ 50–120 KB); Regel
+  `listenFoto` in `lib/foto.ts`. Betrifft 282 von 287 Maschinenfotos.
+  **Offen — eigene Fotos verkleinern:** `putImage` aus `@vercel/blob` nimmt
+  nur OIDC-Anmeldung an, kein Lese-/Schreib-Token — lokal und in der E2E-Suite
+  also nicht prüfbar. Entscheidung über den Weg liegt bei Frank.
 - **Ursache des „Abfragen hängen für immer" gefunden, Abstand vergrößert** (2.01).
   Sonde gegen Production (nur lesend): sind alle Verbindungen des Treibers
   beschäftigt, schickt postgres-js weitere Abfragen per Pipelining auf eine
@@ -132,11 +151,7 @@ Nicht in 1a:
   keine Heilung: mehr als 30 gleichzeitige Abfragen in EINER Instanz hingen
   weiter — die Vierer-Regel bleibt. Heilung wäre der Session-Pooler (Port
   5432) oder eine direkte Verbindung; offen.
-  **Nicht gebaut — Session-Cookie-Cache:** Better Auth kann den Cache in
-  Server-Komponenten nicht erneuern (nur in Actions/Routen), er wirkte also
-  nur 5 min nach Login oder letzter Aktion; dazu veraltete Profilangaben in
-  der Kopfzeile und verzögerter Widerruf. Aufwand und Risiko für ≈ 2
-  Abfragen je Seite — verworfen, bis Frank anders entscheidet.
+  Der Session-Cookie-Cache blieb in 2.01 draußen (kam mit 2.02).
 - **Maschinenseite lädt je Reiter, Meldungen warten nicht auf Benachrichtigungen**
   (2.00, Schnitt 2). Maschinenseite je Reiter 27 → 19–23 Abfragen (Übersicht
   20, Fehler/Termine/Handbuch/Tipps/Dokumente 19, Guide 21, Wartung 22,

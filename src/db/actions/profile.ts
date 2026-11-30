@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { user } from "@/db/schema";
-import { requireUser } from "@/lib/session";
+import { requireUser, sessionCacheErneuern } from "@/lib/session";
 import { uebernehmeUpload } from "@/lib/storage";
 import type { FormState } from "@/db/actions/form-state";
 
@@ -52,6 +52,7 @@ export async function updateProfile(
       updatedAt: new Date(),
     })
     .where(eq(user.id, me.id));
+  await sessionCacheErneuern();
 
   revalidatePath("/account");
   return { message: "Profil gespeichert." };
@@ -64,5 +65,6 @@ export async function removeAvatar(): Promise<void> {
     .update(user)
     .set({ image: null, updatedAt: new Date() })
     .where(eq(user.id, me.id));
+  await sessionCacheErneuern();
   revalidatePath("/account");
 }
