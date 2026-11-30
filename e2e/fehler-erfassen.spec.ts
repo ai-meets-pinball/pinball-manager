@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { del, head } from "@vercel/blob";
+import { del, head, put } from "@vercel/blob";
 import { addFault, addRepair, createMachine, sql, userIdByEmail } from "./helpers/db";
 import { loginAs, USERS } from "./helpers/auth";
 import { png } from "./helpers/png";
@@ -100,11 +100,26 @@ test.describe("Fehler erfassen", () => {
     await sql`UPDATE fault_images SET klein_url = NULL, mittel_url = NULL WHERE id = ${alt.id}`;
     const vorher = (await head(alt.klein_url as string)).uploadedAt;
 
+    // Untergeschoben: neben dem 1-×-1-Foto (zu klein für jede Fassung) liegen
+    // Dateien mit den Namen seiner Fassungen — so, wie sie jemand in einem
+    // geteilten Ordner ablegen könnte. Der Nachtrag darf sie nicht eintragen.
+    const [winzig] = await sql`
+      SELECT fi.id, fi.url FROM fault_images fi JOIN faults f ON f.id = fi.fault_id
+      WHERE f.machine_id = ${machineId} AND f.beschreibung = 'E2E Fehler mit Foto'`;
+    const fremdesJpeg = Buffer.from(await (await fetch(alt.klein_url as string)).arrayBuffer());
+    for (const fassung of ["klein", "mittel"]) {
+      const pfad = new URL(winzig.url as string).pathname.slice(1).replace(/\.png$/, `.${fassung}.jpg`);
+      const { url } = await put(pfad, fremdesJpeg, { access: "public", contentType: "image/jpeg", allowOverwrite: true });
+      hochgeladen.push(url);
+    }
+
     await loginAs(page, USERS.admin);
     await page.goto("/admin/fotos");
     await expect(page.getByText(new URL(alt.url as string).pathname.slice(1))).toBeVisible();
     await page.getByRole("button", { name: /Kleine Fassungen erzeugen/ }).click();
-    await expect(page.getByRole("status")).toContainText("nachgetragen", { timeout: 90_000 });
+    await expect(page.getByRole("status")).toContainText("1 nachgetragen, 1 ohne Fassung", { timeout: 90_000 });
+    const [unberuehrt] = await sql`SELECT klein_url, mittel_url FROM fault_images WHERE id = ${winzig.id}`;
+    expect([unberuehrt.klein_url, unberuehrt.mittel_url]).toEqual([null, null]);
 
     const [neu] = await sql`SELECT klein_url, mittel_url FROM fault_images WHERE id = ${alt.id}`;
     expect([neu.klein_url, neu.mittel_url]).toEqual([alt.klein_url, alt.mittel_url]);

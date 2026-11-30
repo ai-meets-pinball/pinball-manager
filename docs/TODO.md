@@ -118,6 +118,16 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Foto-Nachtrag trägt nur ein, was er selbst hochgeladen hat** (2.05).
+  Nachzug zu 2.04 aus der Sicherheitsprüfung des Commits: alle Gäste teilen
+  sich den Ordner „gast"; wer die Adresse eines alten Gast-Fotos kennt, hätte
+  dort eine Datei mit dem Namen einer Fassung ablegen können, und der Nachtrag
+  hätte sie eingetragen, wenn sein eigener Lauf diese Fassung nicht erzeugt
+  (Bild zu klein). Jetzt meldet der Browser des Super-Admins, welche Fassungen
+  er hochgeladen hat, und `fassungenNachtragen` trägt nur diese ein (was er
+  hochlädt, überschreibt). Beim normalen Speichern besteht die Lücke nicht:
+  den Namen des Originals kennt vor dem Speichern nur der Browser, der es
+  hochgeladen hat, und überschreiben darf niemand.
 - **Hochgeladene Fotos in drei Größen** (2.04). Ein Upload (Fehlerfoto,
   Maschinenfoto, Profilbild) bleibt als Original liegen; der BROWSER erzeugt
   gleich danach zwei verkleinerte Fassungen und legt sie daneben —

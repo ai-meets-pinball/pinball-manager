@@ -1,5 +1,5 @@
 import { upload } from "@vercel/blob/client";
-import { FOTO_FASSUNGEN, fassungMasse, fassungPfad } from "@/lib/foto";
+import { FOTO_FASSUNGEN, fassungMasse, fassungPfad, type FotoFassung } from "@/lib/foto";
 import { FASSUNG_TYP, UPLOAD_ZWECKE, type UploadZweck } from "@/lib/upload-zweck";
 
 /*
@@ -40,14 +40,16 @@ export async function verkleinere(quelle: Blob, kante: number): Promise<Blob | n
   Original (`originalPfad` = sein Pfad im Speicher). `felder` ist dieselbe
   Nutzlast wie beim Original — die Berechtigung ist dieselbe (/api/upload).
   Wirft bei jedem Fehler; der Aufrufer entscheidet, ob das Foto auch ohne
-  Fassungen gilt.
+  Fassungen gilt. Liefert, welche Fassungen wirklich hochgeladen wurden (ein
+  kleines Bild bekommt keine).
 */
 export async function ladeFassungen(
   zweck: UploadZweck,
   originalPfad: string,
   quelle: Blob,
   felder: Record<string, string>,
-): Promise<void> {
+): Promise<FotoFassung[]> {
+  const erzeugt: FotoFassung[] = [];
   for (const fassung of UPLOAD_ZWECKE[zweck].fassungen) {
     const bild = await verkleinere(quelle, FOTO_FASSUNGEN[fassung]);
     if (!bild) continue;
@@ -57,5 +59,7 @@ export async function ladeFassungen(
       clientPayload: JSON.stringify(felder),
       contentType: FASSUNG_TYP,
     });
+    erzeugt.push(fassung);
   }
+  return erzeugt;
 }
