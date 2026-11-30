@@ -9,7 +9,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { ENUM_LABEL } from "@/components/ui/status-badge";
 import { inviteMember } from "@/db/actions/invitations";
 import type { FormState } from "@/db/actions/form-state";
-import { CLUB_ROLES } from "@/lib/validators";
+import { CLUB_ROLES } from "@/lib/konstanten";
 
 /*
   „Mitglied einladen" — Button neben der Überschrift, das Formular im Dialog

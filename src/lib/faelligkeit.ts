@@ -1,4 +1,4 @@
-import { MAINTENANCE_PRIORITAETEN } from "@/lib/validators";
+import { MAINTENANCE_PRIORITAETEN } from "@/lib/konstanten";
 /*
   Fälligkeit von Wartungspunkten — die EINE Stelle, an der „fällig", „bald" und
   „überfällig" definiert sind (Begriffe: CONTEXT.md).

@@ -20,7 +20,7 @@ import { INTERVALL_TYP_LABEL, intervallLabel, PRIORITAET_LABEL } from "@/lib/fae
 import {
   MAINTENANCE_INTERVALL_TYPEN,
   MAINTENANCE_PRIORITAETEN,
-} from "@/lib/validators";
+} from "@/lib/konstanten";
 import type { FormState } from "@/db/actions/form-state";
 
 /*

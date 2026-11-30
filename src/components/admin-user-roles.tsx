@@ -12,7 +12,7 @@ import { ENUM_LABEL, StatusBadge } from "@/components/ui/status-badge";
 import { removeUserRole, setUserRole } from "@/db/actions/admin";
 import type { FormState } from "@/db/actions/form-state";
 import { rolleEntfernenGesperrt } from "@/lib/rechte";
-import { CLUB_ROLES, KURATOR_ROLE, SUPERADMIN_ROLE } from "@/lib/validators";
+import { CLUB_ROLES, KURATOR_ROLE, SUPERADMIN_ROLE } from "@/lib/konstanten";
 import { ICON_BTN } from "@/components/ui/icon-button";
 
 /*

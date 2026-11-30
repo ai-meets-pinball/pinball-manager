@@ -118,8 +118,12 @@ export default async function MachineDetailPage({
     dokumente,
     wissen,
     reparaturen,
-    teilen,
-  } = await getMachineDetail(id);
+    blatt,
+  } = await getMachineDetail(
+    id,
+    // Fallback: Fehler bei aktivem Fehlerfilter (alte ?faultStatus=-Deep-Links).
+    bereich ?? (faultStatus ? "fehler" : undefined),
+  );
 
   // Nur wer löschen darf, sieht den Knopf — nur dann lohnt die Frage, was
   // andere dabei verlieren (Freigaben, maschinengebundenes Wissen).
@@ -132,21 +136,17 @@ export default async function MachineDetailPage({
   const fehlerOffen = fehler.anzahlOffen;
   const fehlerKritischOffen = fehler.anzahlKritischOffen;
   const deltaFehler = fehler.deltaSeitGestern;
-  const letzteWartung = wartung.letzte;
+  // Nur die Übersicht zeigt die letzte Wartung (KPI-Karte).
+  const letzteWartung =
+    blatt.name === "uebersicht" ? blatt.letzteWartung : null;
   const wartungsTasks = wartung.tasks;
-  const wartungsStandard = wartung.standard;
   const wartungFaellig = wartung.anzahlFaellig;
   const wartungBald = wartung.anzahlBald;
   const knowledgeFacts = wissen.fakten;
   const guides = wissen.guides;
   const tipps = wissen.tipps;
   const eigenerGuide = wissen.eigenerGuide;
-  const guideGeneration = wissen.generation;
   const machineRepairs = reparaturen.eigene;
-  const geteilteReparaturen = reparaturen.geteilte;
-  const repairShares = reparaturen.shares;
-  const meineClubs = teilen.meineClubs;
-  const shareDefaults = teilen.defaults;
   // Termine: Anzahl fälliger/überfälliger (heute oder früher) fürs Reiter-Badge.
   const termineFaellig = termine.filter(
     (t) => tageDazwischen(new Date(), t.datum) <= 0,
@@ -168,14 +168,16 @@ export default async function MachineDetailPage({
 
   // Kopierbarer Guide-Import-Prompt mit dem AUFGELÖSTEN System-Prompt
   // (Registry/Override), damit die Kopiervorlage denselben Text nutzt wie die
-  // KI-Generierung. Nur für Bearbeiter (der Import-Block ist nur dort sichtbar).
-  const guideImportPrompt = darf.bearbeiten
+  // KI-Generierung. Nur für Bearbeiter (der Import-Block ist nur dort sichtbar)
+  // und nur auf dem Guide-Reiter.
+  const guideImportPrompt =
+    blatt.name === "guide" && darf.bearbeiten
     ? buildGuideImportPrompt(
         machine,
         (
           await resolvePrompt("guide_system", {
             hersteller: machine.hersteller,
-            generationId: guideGeneration?.id ?? null,
+            generationId: blatt.generation?.id ?? null,
             vars: {
               hersteller: machine.hersteller,
               modell: machine.modell,
@@ -195,15 +197,15 @@ export default async function MachineDetailPage({
   // Wer darf KI IN DER APP auslösen? Die Generierung (Handbuch, Guide,
   // Wartungspunkte) ist dem Betreiber vorbehalten — für alle anderen ist der
   // Prompt-Weg der Weg (lib/ki-zugang). Die Regel gilt serverseitig ebenso.
-  const ki = await getKiZugang(currentUser);
-  const kiGuide = ki.guide;
-  const kiWartung = ki.wartung;
-  const kiByo = ki.byo;
+  // Gebraucht nur auf den Reitern Wartung und Guide.
+  const ki =
+    blatt.name === "wartung" || blatt.name === "guide"
+      ? await getKiZugang(currentUser)
+      : null;
 
-  // Der Guide-Reiter: für Bearbeiter immer sichtbar (Erzeugen/Importieren geht
-  // auch ohne Handbuch-Fakten); Nur-Leser sehen ihn erst, wenn Inhalte existieren.
-  const guideSichtbar =
-    knowledgeFacts.length > 0 || guides.length > 0 || darf.bearbeiten;
+  // Der Guide-Reiter: für Bearbeiter immer sichtbar, Nur-Leser erst mit
+  // Inhalten — entschieden im Lader (db/machine-detail.ts).
+  const guideSichtbar = wissen.guideSichtbar;
 
   // Zwei-Ebenen-Navigation: „Betrieb" = aktueller Zustand (Fehler, Wartung),
   // „Wissensbasis" = angesammeltes Wissen (Reparatur-Historie/DB, Handbuch-Fakten,
@@ -225,13 +227,9 @@ export default async function MachineDetailPage({
     },
   ];
 
-  // Aktives Blatt aus der URL. Fallback: Fehler bei aktivem Fehlerfilter (alte
-  // ?faultStatus=-Deep-Links), sonst Übersicht. Unbekanntes/unsichtbares → Übersicht.
-  const gewuenscht = bereich ?? (faultStatus ? "fehler" : "uebersicht");
-  const sichtbareLeaves = new Set<string>(gruppen.flatMap((g) => g.leaves));
-  const active: Leaf = sichtbareLeaves.has(gewuenscht)
-    ? (gewuenscht as Leaf)
-    : "uebersicht";
+  // Aktives Blatt: bestimmt der Lader (lib/maschinen-blatt.ts) — er hat nur
+  // dessen Daten geholt.
+  const active: Leaf = blatt.name;
   const aktiveGruppe = gruppen.find((g) => g.leaves.includes(active))!;
 
   // Status-Badges je Blatt (dieselben Zähler/Farben wie zuvor die Section-Badges).
@@ -624,7 +622,7 @@ export default async function MachineDetailPage({
       ) : null}
 
       {/* ── Reparaturen (inkl. eingefalteter geteilter Reparaturen) ───────────── */}
-      {active === "reparaturen" ? (
+      {blatt.name === "reparaturen" ? (
         <div className="space-y-6">
           <div className="space-y-3">
             {darf.bearbeiten ? (
@@ -645,12 +643,12 @@ export default async function MachineDetailPage({
               teilen={
                 darf.teilen && machine.modelId
                   ? {
-                      clubs: meineClubs.map((c) => ({
+                      clubs: blatt.meineClubs.map((c) => ({
                         id: c.id,
                         name: c.name,
                       })),
-                      defaults: shareDefaults,
-                      shares: Object.fromEntries(repairShares),
+                      defaults: blatt.defaults,
+                      shares: Object.fromEntries(blatt.shares),
                     }
                   : undefined
               }
@@ -660,14 +658,14 @@ export default async function MachineDetailPage({
           {/* Reparaturdatenbank: von anderen Besitzern desselben Modells
               geteilte Reparaturen (nur wenn vorhanden). SharedRepairs bringt
               seine Überschrift samt Zähler selbst mit. */}
-          {geteilteReparaturen.length > 0 ? (
-            <SharedRepairs eintraege={geteilteReparaturen} />
+          {blatt.geteilte.length > 0 ? (
+            <SharedRepairs eintraege={blatt.geteilte} />
           ) : null}
         </div>
       ) : null}
 
       {/* ── Wartungsplan ─────────────────────────────────────────────────────── */}
-      {active === "wartung" ? (
+      {blatt.name === "wartung" && ki ? (
         <MaintenancePlan
           tasks={wartungsTasks}
           machineId={machine.id}
@@ -675,11 +673,11 @@ export default async function MachineDetailPage({
           hatGuide={eigenerGuide}
           providers={kiProviders}
           centralKey={kiCentralKey}
-          byoErlaubt={kiByo}
-          kiErlaubt={kiWartung.erlaubt}
-          kiGrund={kiWartung.erlaubt ? undefined : kiWartung.grund}
-          verknuepfterPlan={wartungsStandard}
-          plans={wartung.plaene}
+          byoErlaubt={ki.byo}
+          kiErlaubt={ki.wartung.erlaubt}
+          kiGrund={ki.wartung.erlaubt ? undefined : ki.wartung.grund}
+          verknuepfterPlan={blatt.standard}
+          plans={blatt.plaene}
         />
       ) : null}
 
@@ -780,7 +778,7 @@ export default async function MachineDetailPage({
       ) : null}
 
       {/* ── Troubleshooting-Guide (Phase 2: Modell-Wissen) ───────────────────── */}
-      {active === "guide" && guideSichtbar ? (
+      {blatt.name === "guide" && ki ? (
         <div className="space-y-3">
           {/* Reiterkopf: EIN Knopf „Guide erstellen/ersetzen" — der Dialog
               trägt den Modus-Schalter (per KI erzeugen | JSON importieren). */}
@@ -791,10 +789,10 @@ export default async function MachineDetailPage({
                 vorhanden={eigenerGuide}
                 providers={kiProviders}
                 centralKey={kiCentralKey}
-                byoErlaubt={kiByo}
-                kiErlaubt={kiGuide.erlaubt}
-                kiGrund={kiGuide.erlaubt ? undefined : kiGuide.grund}
-                generation={guideGeneration}
+                byoErlaubt={ki.byo}
+                kiErlaubt={ki.guide.erlaubt}
+                kiGrund={ki.guide.erlaubt ? undefined : ki.guide.grund}
+                generation={blatt.generation}
                 prompt={guideImportPrompt ?? ""}
               />
             </div>

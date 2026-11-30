@@ -1,6 +1,7 @@
 "use server";
 
 import { and, count, eq, gte, isNotNull, ne } from "drizzle-orm";
+import { after } from "next/server";
 import { db } from "@/db";
 import { faultImages, faults } from "@/db/schema";
 import { mitStatusNachzug } from "@/db/machine-status-core";
@@ -151,30 +152,34 @@ async function meldeFehlerKern(eingabe: {
       .values(urls.map((url) => ({ faultId: neu.id, url })));
   }
 
-  // Best-effort: Opt-in-Owner/Admins des Clubs per WhatsApp informieren — auch
-  // Gast-Meldungen lösen aus. Neue QR-Meldungen sind immer „offen".
-  try {
-    await benachrichtigeUeberNeuenFehler({
-      id: neu.id,
-      machineId: eingabe.machineId,
-      beschreibung,
-      status: "offen",
-    });
-  } catch (e) {
-    console.error("[whatsapp] Benachrichtigung fehlgeschlagen:", e);
-  }
-  // Private Maschine: Eigentümer per Mail (Regel + Sperre in lib/fehler-mail.ts).
-  try {
-    await maileEigentuemerUeberNeuenFehler({
-      id: neu.id,
-      machineId: eingabe.machineId,
-      beschreibung,
-      melderId: currentUser?.id ?? null,
-      melderName: currentUser?.name ?? `${name} (Gast)`,
-    });
-  } catch (e) {
-    console.error("[fehler-mail] Benachrichtigung fehlgeschlagen:", e);
-  }
+  // Benachrichtigungen per after(): sie laufen, NACHDEM die Antwort raus ist —
+  // wer am Gerät meldet, wartet nicht auf WhatsApp und Mail. Best-effort.
+  after(async () => {
+    // Opt-in-Owner/Admins des Clubs per WhatsApp informieren — auch
+    // Gast-Meldungen lösen aus. Neue QR-Meldungen sind immer „offen".
+    try {
+      await benachrichtigeUeberNeuenFehler({
+        id: neu.id,
+        machineId: eingabe.machineId,
+        beschreibung,
+        status: "offen",
+      });
+    } catch (e) {
+      console.error("[whatsapp] Benachrichtigung fehlgeschlagen:", e);
+    }
+    // Private Maschine: Eigentümer per Mail (Regel + Sperre in lib/fehler-mail.ts).
+    try {
+      await maileEigentuemerUeberNeuenFehler({
+        id: neu.id,
+        machineId: eingabe.machineId,
+        beschreibung,
+        melderId: currentUser?.id ?? null,
+        melderName: currentUser?.name ?? `${name} (Gast)`,
+      });
+    } catch (e) {
+      console.error("[fehler-mail] Benachrichtigung fehlgeschlagen:", e);
+    }
+  });
 
   return { message: "Danke! Der Fehler ist gemeldet und wird geprüft." };
 }

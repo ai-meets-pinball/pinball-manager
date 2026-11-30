@@ -18,7 +18,7 @@ import { submitFeedback, updateFeedback } from "@/db/actions/feedback";
 import type { FormState } from "@/db/actions/form-state";
 import { UploadSperre, UploadUrls, useBlobUpload } from "@/components/blob-upload";
 import { FEEDBACK_STATUS_LABEL } from "@/lib/feedback-status";
-import { FEEDBACK_STATUS } from "@/lib/validators";
+import { FEEDBACK_STATUS } from "@/lib/konstanten";
 
 /*
   Feedback-Formulare (Client-Inseln der /feedback-Seite):

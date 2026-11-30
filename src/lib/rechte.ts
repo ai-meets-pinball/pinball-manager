@@ -1,4 +1,4 @@
-import { CLUB_ROLES, KURATOR_ROLE, SUPERADMIN_ROLE } from "@/lib/validators";
+import { CLUB_ROLES, KURATOR_ROLE, SUPERADMIN_ROLE } from "@/lib/konstanten";
 
 /*
   Die Autorisierungsregeln — rein, ohne Datenbank und ohne Request-Kontext.

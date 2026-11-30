@@ -13,7 +13,7 @@ import { ENUM_LABEL } from "@/components/ui/status-badge";
 import { changeMemberRole, leaveClub, removeMember } from "@/db/actions/clubs";
 import type { FormState } from "@/db/actions/form-state";
 import { rolleEntfernenGesperrt } from "@/lib/rechte";
-import { CLUB_ROLES, type ClubRole } from "@/lib/validators";
+import { CLUB_ROLES, type ClubRole } from "@/lib/konstanten";
 
 /*
   Zeilen-Aktionen je Mitglied — dasselbe Muster wie die Rollen im Admin

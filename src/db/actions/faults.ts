@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db } from "@/db";
 import { faultImages, faults, machines } from "@/db/schema";
 import { isClubMember, requireMachineWrite } from "@/lib/session";
@@ -55,33 +56,38 @@ export async function createFault(
       .values(urls.map((url) => ({ faultId: neu.id, url })));
   }
 
-  // Best-effort: Opt-in-Owner/Admins des Clubs per WhatsApp informieren. Darf die
-  // Meldung nie zurückrollen (deshalb try/catch, vor dem redirect).
-  try {
-    await benachrichtigeUeberNeuenFehler({
-      id: neu.id,
-      machineId,
-      beschreibung: parsed.data.beschreibung,
-      status: parsed.data.status,
-    });
-  } catch (e) {
-    console.error("[whatsapp] Benachrichtigung fehlgeschlagen:", e);
-  }
-  // Private Maschine: Eigentümer per Mail, wenn jemand anderes meldet
-  // (Regel + Sperre in lib/fehler-mail.ts). Nur offene Fehler.
-  if (parsed.data.status === "offen") {
+  // Benachrichtigungen per after(): sie laufen, NACHDEM die Antwort raus ist —
+  // wer meldet, wartet nicht auf WhatsApp und Mail. Best-effort, die Meldung
+  // ist da schon gespeichert und wird nie zurückgerollt.
+  const { beschreibung, status } = parsed.data;
+  after(async () => {
+    // Opt-in-Owner/Admins des Clubs per WhatsApp informieren.
     try {
-      await maileEigentuemerUeberNeuenFehler({
+      await benachrichtigeUeberNeuenFehler({
         id: neu.id,
         machineId,
-        beschreibung: parsed.data.beschreibung,
-        melderId: user.id,
-        melderName: user.name,
+        beschreibung,
+        status,
       });
     } catch (e) {
-      console.error("[fehler-mail] Benachrichtigung fehlgeschlagen:", e);
+      console.error("[whatsapp] Benachrichtigung fehlgeschlagen:", e);
     }
-  }
+    // Private Maschine: Eigentümer per Mail, wenn jemand anderes meldet
+    // (Regel + Sperre in lib/fehler-mail.ts). Nur offene Fehler.
+    if (status === "offen") {
+      try {
+        await maileEigentuemerUeberNeuenFehler({
+          id: neu.id,
+          machineId,
+          beschreibung,
+          melderId: user.id,
+          melderName: user.name,
+        });
+      } catch (e) {
+        console.error("[fehler-mail] Benachrichtigung fehlgeschlagen:", e);
+      }
+    }
+  });
 
   revalidatePath(`/machines/${machineId}`);
   // „Speichern & nächster Fehler": zurück ins leere Formular; die id im Query

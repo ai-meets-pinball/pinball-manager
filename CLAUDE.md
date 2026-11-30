@@ -12,6 +12,15 @@ The product is a repair/management database for pinball machines (German-languag
 
 **Rules live in pure modules, I/O calls them.** The pattern to follow when adding logic: the decision goes in a `lib/` module with no DB and no `headers()` — [rechte.ts](src/lib/rechte.ts) (authorization), [faelligkeit.ts](src/lib/faelligkeit.ts) (maintenance due dates), [betriebsstatus.ts](src/lib/betriebsstatus.ts) (operational status), [ai/generate.ts](src/lib/ai/generate.ts) (the AI provider seam). The action or query loads the row and calls the rule. That is what makes the rules unit-testable and readable; putting a decision into a SQL `WHERE` clause or a server action hides it.
 
+**Datenbank-Abfragen: wenige, und nie als Salve.** Jede Abfrage ist ein Rundgang zur Datenbank; eine Seite ist so schnell wie die Zahl ihrer Rundgänge (gemessen 11/2026, Zahlen in docs/TODO.md). Vier Regeln:
+
+- **Höchstens vier Abfragen gleichzeitig.** Ein `Promise.all` mit mehr Einträgen bleibt hinter dem Supabase-Pooler hängen, statt zu warten (postgres-js hält zehn Verbindungen; live passiert am 2026-09-26, die E2E-Suite sieht es nicht — sie läuft ohne Pooler). Mehr Ladeschritte → Vierer-Pakete nacheinander, Muster in [src/db/machine-detail.ts](src/db/machine-detail.ts).
+- **Nachschlage-Abfragen, die je Request mehrfach gebraucht werden, in React `cache()`** — so wie `getCurrentUser`, `getUserClubIds`, `getClubRole` ([src/lib/session.ts](src/lib/session.ts)) und `getFamilie`. Neue Helfer dieser Art (Rolle, Mitgliedschaft, Stammdaten zu einer id) bekommen `cache()` von Anfang an.
+- **Nur laden, was die Ansicht zeigt.** Die Maschinenseite lädt die Daten des aktiven Reiters, nicht aller Reiter ([src/lib/maschinen-blatt.ts](src/lib/maschinen-blatt.ts) entscheidet, welcher aktiv ist).
+- **Was der Nutzer nicht abwarten muss, läuft per `after()`** (`next/server`): Protokolle, Benachrichtigungen per Mail/WhatsApp.
+
+**Client-Komponenten importieren Konstanten aus [src/lib/konstanten.ts](src/lib/konstanten.ts), nicht aus `validators.ts`** — dort hängt zod dran und landet sonst im Browser-Paket.
+
 ## Commands
 
 ```bash

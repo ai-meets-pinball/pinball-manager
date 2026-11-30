@@ -118,6 +118,20 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Maschinenseite lädt je Reiter, Meldungen warten nicht auf Benachrichtigungen**
+  (2.00, Schnitt 2). Maschinenseite je Reiter 27 → 19–23 Abfragen (Übersicht
+  20, Fehler/Termine/Handbuch/Tipps/Dokumente 19, Guide 21, Wartung 22,
+  Reparaturen 23; vor Schnitt 1 waren es 38): der Lader holt erst, was jedes
+  Blatt braucht (Kopf, Badge-Zähler), dann nur die Daten des aktiven Blatts
+  (`blatt`, nach Namen unterschieden; Regel `aktivesBlatt` in
+  lib/maschinen-blatt.ts). „Tipp hinzufügen" lädt nur noch die Generation
+  statt der ganzen Detailseite. Fehler melden (Formular und QR): WhatsApp und
+  Eigentümer-Mail laufen per `after()` nach der Antwort — geprüft: Meldung
+  gespeichert und weitergeleitet, danach der Mail-Versuch im Log. zod aus dem
+  Browser-Paket, wo es nur für Konstanten mitkam (`lib/konstanten.ts`): 21 →
+  9 Routen laden den 283-KB-Chunk noch (dort wird wirklich im Browser
+  geprüft: JSON-Import, Umfragen). Konventionen in CLAUDE.md. Volle
+  E2E-Suite 125/125.
 - **Weniger Datenbank-Abfragen je Seite** (1.99, Schnitt 1 nach der Umfrage).
   Gemessen auf der E2E-DB (`log_statement = 'all'`, je Seite ein Aufruf als
   Club-Mitglied), vorher → nachher: Übersicht 14 → 10, Maschinenliste 12 → 9,

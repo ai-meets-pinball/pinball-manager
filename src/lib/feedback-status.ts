@@ -1,4 +1,4 @@
-import { FEEDBACK_ABSCHLUSS_STATUS, FEEDBACK_STATUS } from "@/lib/validators";
+import { FEEDBACK_ABSCHLUSS_STATUS, FEEDBACK_STATUS } from "@/lib/konstanten";
 
 /*
   Reine Regeln rund um den Feedback-Status (ohne DB/Mail) — damit die

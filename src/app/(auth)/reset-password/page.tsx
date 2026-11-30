@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { PasswordField } from "@/components/ui/password-field";
 import { resetPassword } from "@/lib/auth-client";
-import { PASSWORD_HINT, validatePassword } from "@/lib/validators";
+import { PASSWORD_HINT, validatePassword } from "@/lib/konstanten";
 
 function ResetPasswordForm() {
   const router = useRouter();

@@ -27,6 +27,7 @@ import {
 } from "@/db/schema";
 import { getFamilie } from "@/db/queries/familie";
 import { neueFehlerSeitGestern } from "@/lib/fehler-status";
+import { aktivesBlatt, type MaschinenBlatt } from "@/lib/maschinen-blatt";
 import { darfClub } from "@/lib/rechte";
 import {
   getClubRole,
@@ -42,6 +43,11 @@ import {
   hängt am MODELL, die Maschinen-Ebene ist der Sonderfall für Geräte ohne
   Modell. Diese Regel gehört hierher, nicht in die Ansicht.
 
+  Geladen wird in zwei Stufen: erst, was JEDES Blatt braucht (Kopf, Zähler der
+  Reiter-Badges), dann nur die Daten des aktiven Blatts (`blatt`). Ein
+  Reiterwechsel kostet so nicht mehr die Abfragen aller anderen Reiter. Welches
+  Blatt aktiv ist, entscheidet lib/maschinen-blatt.ts.
+
   Invarianten, auf die sich Aufrufer verlassen dürfen:
   - Der Zugriff ist geprüft (requireMachineAccess) — wer keinen hat, kommt hier
     nicht heraus, sondern in notFound() bzw. einen Fehler.
@@ -50,7 +56,7 @@ import {
 
 export type MachineDetail = Awaited<ReturnType<typeof getMachineDetail>>;
 
-export async function getMachineDetail(id: string) {
+export async function getMachineDetail(id: string, gewuenscht?: string) {
   // Autorisierung: Eigentum ODER Club-Mitgliedschaft (kein RLS). `darf` trägt
   // die Berechtigungsstufe, damit die UI dieselben Regeln zeigt, die die
   // Server Actions durchsetzen.
@@ -83,11 +89,10 @@ export async function getMachineDetail(id: string) {
     ? await getClubRole(user.id, machine.clubId)
     : null;
 
-  const [besitzer, letzteWartung, repairsRoh, fakten] = await Promise.all([
+  const [besitzer, repairsRoh, fakten, guides] = await Promise.all([
     // Tatsächliche Besitzer (n:m — ein Gerät kann mehrere haben), rein
     // informativ, siehe Schema.
     getMachineBesitzer(id),
-    getLetzteWartung(id),
     // Reparaturen samt ihrer behobenen Fehler (n:m, Datenmodell Phase 3).
     db.query.repairs.findMany({
       where: eq(repairsTable.machineId, id),
@@ -101,66 +106,34 @@ export async function getMachineDetail(id: string) {
     machine.modelId
       ? getModelKnowledge(user, machine.modelId)
       : getMachineKnowledge(user, id),
-  ]);
-
-  const [guides, tipps, generation, wartungsTasks] = await Promise.all([
     machine.modelId
       ? getModelGuides(user, machine.modelId)
       : getMachineGuides(user, id),
-    // Allgemeine Tipps hängen n:m an Modellen/Generationen — ohne Modell gibt
-    // es keinen Anker (Tipps sind nie maschinenbezogen).
-    machine.modelId ? getModelTipps(user, machine.modelId) : [],
-    // Generation des Modells — erlaubt einen Guide für die ganze Board-/
-    // Hardware-Generation statt nur für dieses Modell.
-    machine.modelId ? getModelGeneration(machine.modelId) : null,
-    getMaintenanceTasks(id),
   ]);
 
-  const [wartungsStandard, geteilteReparaturen, meineClubs, shareDefaults] =
-    await Promise.all([
-      // Verknüpfter Standard-Wartungsplan (oder null = eigener Plan/Kopie).
-      machine.maintenancePlanId
-        ? db.query.maintenancePlans
-            .findFirst({
-              where: eq(maintenancePlansTable.id, machine.maintenancePlanId),
-              columns: { name: true },
-            })
-            .then((p) => p ?? null)
-        : null,
-      machine.modelId
-        ? getSharedRepairsForModel(user, machine.modelId, id)
-        : [],
-      getUserClubs(user.id),
-      getShareDefaults(machine),
-    ]);
-
-  const [repairShares, ausstattung, geraeteTermine, geraeteDokumente] =
-    await Promise.all([
-      getRepairShares(id),
+  const [tipps, wartungsTasks, ausstattung, geraeteTermine] = await Promise.all(
+    [
+      // Allgemeine Tipps hängen n:m an Modellen/Generationen — ohne Modell gibt
+      // es keinen Anker (Tipps sind nie maschinenbezogen).
+      machine.modelId ? getModelTipps(user, machine.modelId) : [],
+      getMaintenanceTasks(id),
       getMachineAusstattung(id),
       getMachineTermine(id),
-      getMachineDokumente(id),
-    ]);
+    ],
+  );
+  const geraeteDokumente = await getMachineDokumente(id);
+
+  // Der Guide-Reiter: für Bearbeiter immer sichtbar (Erzeugen/Importieren geht
+  // auch ohne Handbuch-Fakten); Nur-Leser sehen ihn erst, wenn Inhalte existieren.
+  const guideSichtbar =
+    fakten.length > 0 || guides.length > 0 || darf.bearbeiten;
+  const blatt = await ladeBlatt(aktivesBlatt(gewuenscht, guideSichtbar), {
+    user,
+    machine,
+  });
 
   const offene = alleFehler.filter((f) => f.status !== "behoben");
   const deltaFehler = neueFehlerSeitGestern(alleFehler, new Date());
-
-  // Verknüpfbare Wartungspläne fürs Picker-Dropdown: eigene + die der Clubs des
-  // Nutzers, gruppiert (Mehrfach-Pläne je Besitzer) — eine Abfrage für alle.
-  const plaene = await getPlaeneFuer(
-    user.id,
-    meineClubs.map((c) => c.id),
-  );
-  const linkbarePlaene = [
-    ...plaene
-      .filter((p) => p.clubId === null)
-      .map((p) => ({ id: p.id, name: p.name, gruppe: "Meine Pläne" })),
-    ...meineClubs.flatMap((c) =>
-      plaene
-        .filter((p) => p.clubId === c.id)
-        .map((p) => ({ id: p.id, name: p.name, gruppe: `Standard ${c.name}` })),
-    ),
-  ];
 
   return {
     user,
@@ -193,17 +166,14 @@ export async function getMachineDetail(id: string) {
     },
     wartung: {
       tasks: wartungsTasks,
-      standard: wartungsStandard,
-      letzte: letzteWartung,
       anzahlFaellig: wartungsTasks.filter((t) => t.status === "faellig").length,
       anzahlBald: wartungsTasks.filter((t) => t.status === "bald").length,
-      plaene: linkbarePlaene,
     },
     wissen: {
       fakten,
       guides,
       tipps,
-      generation,
+      guideSichtbar,
       eigenerGuide: guides.some((g) => g.autorId === user.id),
     },
     reparaturen: {
@@ -211,12 +181,81 @@ export async function getMachineDetail(id: string) {
         ...r,
         faults: r.repairFaults.map((rf) => rf.fault),
       })),
-      geteilte: geteilteReparaturen,
-      shares: repairShares,
     },
-    teilen: {
-      meineClubs,
-      defaults: shareDefaults,
-    },
+    // Das aktive Blatt samt dem, was NUR dieses Blatt braucht.
+    blatt,
   };
+}
+
+/** Daten, die nur EIN Blatt braucht. Der Rückgabetyp ist nach `name`
+    unterschieden — die Ansicht kommt an die Daten eines Blatts nur, wenn sie
+    dessen Namen geprüft hat. */
+async function ladeBlatt(
+  name: MaschinenBlatt,
+  {
+    user,
+    machine,
+  }: Pick<Awaited<ReturnType<typeof requireMachineAccess>>, "user" | "machine">,
+) {
+  switch (name) {
+    case "uebersicht":
+      return { name, letzteWartung: await getLetzteWartung(machine.id) };
+    case "reparaturen": {
+      const [geteilte, meineClubs, defaults, shares] = await Promise.all([
+        machine.modelId
+          ? getSharedRepairsForModel(user, machine.modelId, machine.id)
+          : [],
+        getUserClubs(user.id),
+        getShareDefaults(machine),
+        getRepairShares(machine.id),
+      ]);
+      return { name, geteilte, meineClubs, defaults, shares };
+    }
+    case "wartung": {
+      const [standard, meineClubs] = await Promise.all([
+        // Verknüpfter Standard-Wartungsplan (oder null = eigener Plan/Kopie).
+        machine.maintenancePlanId
+          ? db.query.maintenancePlans
+              .findFirst({
+                where: eq(maintenancePlansTable.id, machine.maintenancePlanId),
+                columns: { name: true },
+              })
+              .then((p) => p ?? null)
+          : null,
+        getUserClubs(user.id),
+      ]);
+      // Verknüpfbare Wartungspläne fürs Picker-Dropdown: eigene + die der Clubs
+      // des Nutzers, gruppiert (Mehrfach-Pläne je Besitzer) — eine Abfrage.
+      const alle = await getPlaeneFuer(
+        user.id,
+        meineClubs.map((c) => c.id),
+      );
+      const plaene = [
+        ...alle
+          .filter((p) => p.clubId === null)
+          .map((p) => ({ id: p.id, name: p.name, gruppe: "Meine Pläne" })),
+        ...meineClubs.flatMap((c) =>
+          alle
+            .filter((p) => p.clubId === c.id)
+            .map((p) => ({
+              id: p.id,
+              name: p.name,
+              gruppe: `Standard ${c.name}`,
+            })),
+        ),
+      ];
+      return { name, standard, plaene };
+    }
+    case "guide":
+      // Generation des Modells — erlaubt einen Guide für die ganze Board-/
+      // Hardware-Generation statt nur für dieses Modell.
+      return {
+        name,
+        generation: machine.modelId
+          ? await getModelGeneration(machine.modelId)
+          : null,
+      };
+    default:
+      return { name };
+  }
 }

@@ -6,7 +6,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { FormLeaveGuard } from "@/components/ui/form-leave-guard";
 import type { FormState } from "@/db/actions/form-state";
 import { INTERVALL_TYP_LABEL } from "@/lib/faelligkeit";
-import { MAINTENANCE_INTERVALL_TYPEN } from "@/lib/validators";
+import { MAINTENANCE_INTERVALL_TYPEN } from "@/lib/konstanten";
 
 type TaskValues = {
   id: string;

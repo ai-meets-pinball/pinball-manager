@@ -9,7 +9,7 @@ import { Field, Input } from "@/components/ui/input";
 import { PasswordField } from "@/components/ui/password-field";
 import type { FormState } from "@/db/actions/form-state";
 import { registerAccount } from "@/db/actions/register";
-import { PASSWORD_HINT } from "@/lib/validators";
+import { PASSWORD_HINT } from "@/lib/konstanten";
 
 /*
   Registrierung läuft über die Server Action registerAccount(), nicht über

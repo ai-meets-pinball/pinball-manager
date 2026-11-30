@@ -1,8 +1,7 @@
 import { TippFormular } from "@/components/tipp-form";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { getMachineDetail } from "@/db/machine-detail";
-import { getTippZielKatalog } from "@/db/queries";
+import { getModelGeneration, getTippZielKatalog } from "@/db/queries";
 import { modellName } from "@/lib/format";
 import { requireMachineWrite } from "@/lib/session";
 
@@ -18,8 +17,9 @@ export default async function NeuerTippPage({
 }) {
   const { id } = await params;
   const { machine } = await requireMachineWrite(id);
-  const [{ wissen }, katalog] = await Promise.all([
-    getMachineDetail(id),
+  // Nur die Generation des Modells — nicht die ganze Detailseite laden.
+  const [eigeneGeneration, katalog] = await Promise.all([
+    machine.modelId ? getModelGeneration(machine.modelId) : null,
     getTippZielKatalog(),
   ]);
 
@@ -43,7 +43,7 @@ export default async function NeuerTippPage({
             ""
           }
           eigenerOpdbRef={machine.opdbRef}
-          eigeneGeneration={wissen.generation}
+          eigeneGeneration={eigeneGeneration}
           zurueck={`/machines/${id}?bereich=tipps`}
         />
       </Card>

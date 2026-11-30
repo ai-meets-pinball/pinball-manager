@@ -1,4 +1,4 @@
-import { FACT_COLUMNS } from "@/lib/validators";
+import { FACT_COLUMNS } from "@/lib/konstanten";
 import { renderPlaceholders } from "@/lib/email-templates";
 
 /*
