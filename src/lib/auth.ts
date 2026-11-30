@@ -127,6 +127,17 @@ export const auth = betterAuth({
     },
   },
   user: {
+    /*
+      Profilfelder für den Avatar in der Kopfzeile. Als additionalFields
+      deklariert, liefert getSession sie mit — das Layout braucht keine eigene
+      Abfrage. `input: false`: bei der Registrierung nicht von außen setzbar
+      (gepflegt werden sie in db/actions/profile.ts).
+    */
+    additionalFields: {
+      firstName: { type: "string", required: false, input: false },
+      lastName: { type: "string", required: false, input: false },
+      initials: { type: "string", required: false, input: false },
+    },
     changeEmail: {
       enabled: true,
       /*

@@ -42,3 +42,15 @@ export function fehlerStatusNachReparatur(
   }
   return null;
 }
+
+/** Neue Fehler seit gestern 00:00 (lokal) — gesamt und davon kritisch. Für die
+    „↑ X seit gestern"-Deltas auf den Fehler-Kacheln; gezählt aus der ohnehin
+    geladenen Fehlerliste statt mit einer eigenen Abfrage. */
+export function neueFehlerSeitGestern(
+  fehler: { datum: Date; prioritaet: string }[],
+  jetzt: Date,
+): { gesamt: number; kritisch: number } {
+  const grenze = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 1);
+  const neu = fehler.filter((f) => f.datum >= grenze);
+  return { gesamt: neu.length, kritisch: neu.filter((f) => f.prioritaet === "kritisch").length };
+}

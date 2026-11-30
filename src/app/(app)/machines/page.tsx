@@ -69,20 +69,21 @@ export default async function MachinesPage({
   const verwalten = sp.verwalten === "1";
 
   const machines = await getMeineMaschinen(user, q);
-  // Fällige Wartungen je Maschine — für die „N fällig"-Badge.
-  const wartungFaellig = await getDueMaintenanceCountByMachine(
-    user,
-    machines.map((m) => m.id),
-  );
-  // Offene Fehler je Maschine — Zähler plus die neueste Beschreibung, damit
-  // man in der Liste sieht, WAS an einem Gerät ansteht (Feedback: „die
-  // Fehlerbeschreibung auch beim einzelnen Gerät, nicht nur in der Übersicht").
-  // Die Query liefert nach Datum absteigend → der erste Treffer je Maschine
-  // ist der neueste.
-  const offeneFehler = await getOpenFaultsForMachines(
-    user,
-    machines.map((m) => m.id),
-  );
+  const maschinenIds = machines.map((m) => m.id);
+  // Die drei folgenden Ladeschritte hängen nur an der Maschinenliste, nicht
+  // aneinander — ein Dreierpaket statt drei Rundgänge nacheinander.
+  const [wartungFaellig, offeneFehler, meineClubs] = await Promise.all([
+    // Fällige Wartungen je Maschine — für die „N fällig"-Badge.
+    getDueMaintenanceCountByMachine(user, maschinenIds),
+    // Offene Fehler je Maschine — Zähler plus die neueste Beschreibung, damit
+    // man in der Liste sieht, WAS an einem Gerät ansteht (Feedback: „die
+    // Fehlerbeschreibung auch beim einzelnen Gerät, nicht nur in der
+    // Übersicht"). Die Query liefert nach Datum absteigend → der erste Treffer
+    // je Maschine ist der neueste.
+    getOpenFaultsForMachines(user, maschinenIds),
+    // Clubs des Nutzers — Tabs + Ziele für die Bulk-Zuweisung.
+    getUserClubs(user.id),
+  ]);
   const fehlerJeMaschine = new Map<
     string,
     { anzahl: number; neueste: string }
@@ -96,8 +97,6 @@ export default async function MachinesPage({
         neueste: f.beschreibung,
       });
   }
-  // Clubs des Nutzers — Tabs + Ziele für die Bulk-Zuweisung.
-  const meineClubs = await getUserClubs(user.id);
 
   // Umhängen/Löschen im Sammelmodus: dieselbe Regel wie die Actions
   // (darfMaschine().loeschen) — damit sich nur anhaken lässt, was auch geht.

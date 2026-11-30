@@ -71,7 +71,12 @@ export default async function ClubDetailPage({
 
   const clubShareSettings = await getSettingsFor("club", id);
   // Besitzer-Katalog des Clubs (nur für Manager sichtbar/pflegbar).
-  const besitzer = manager ? await getClubBesitzer(id) : [];
+  const besitzer = manager
+    ? await getClubBesitzer(
+        id,
+        members.map((m) => m.id),
+      )
+    : [];
 
   // Rollen-Katalog (Club-Rollen) für die Erklärung hinter dem Info-Icon.
   const rollenKatalog = await db

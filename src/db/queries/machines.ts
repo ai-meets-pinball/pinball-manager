@@ -4,7 +4,6 @@ import {
   count,
   desc,
   eq,
-  gte,
   ilike,
   inArray,
   isNull,
@@ -337,7 +336,12 @@ export async function getMachineBesitzer(machineId: string) {
 
 /** Der Besitzer-Katalog EINES Clubs für die Verwaltung auf der Club-Seite:
     Live-Name, Konto, ob das Konto Mitglied ist, Zahl der Maschinen. */
-export async function getClubBesitzer(clubId: string) {
+export async function getClubBesitzer(
+  clubId: string,
+  /** Nutzer-ids der Club-Mitglieder, falls der Aufrufer sie schon geladen hat
+      — spart die zweite Abfrage. */
+  mitgliederIds?: string[],
+) {
   const rows = await db
     .select({
       id: machineBesitzer.id,
@@ -355,12 +359,13 @@ export async function getClubBesitzer(clubId: string) {
     .where(eq(machineBesitzer.clubId, clubId))
     .groupBy(machineBesitzer.id, user.name);
   const mitglieder = new Set(
-    (
-      await db
-        .select({ userId: roleAssignments.userId })
-        .from(roleAssignments)
-        .where(eq(roleAssignments.clubId, clubId))
-    ).map((m) => m.userId),
+    mitgliederIds ??
+      (
+        await db
+          .select({ userId: roleAssignments.userId })
+          .from(roleAssignments)
+          .where(eq(roleAssignments.clubId, clubId))
+      ).map((m) => m.userId),
   );
   return rows
     .map((b) => ({
@@ -529,28 +534,4 @@ export async function getLetzteWartung(
     .orderBy(desc(maintenanceLog.datum))
     .limit(1);
   return row?.datum ?? null;
-}
-
-/** Neue Fehler seit gestern 00:00 (lokal) — gesamt und davon kritisch. Für die
-    „↑ X seit gestern"-Deltas auf den Fehler-Kacheln. */
-export async function getNeueFehlerSeitGestern(
-  machineId: string,
-): Promise<{ gesamt: number; kritisch: number }> {
-  const jetzt = new Date();
-  const grenze = new Date(
-    jetzt.getFullYear(),
-    jetzt.getMonth(),
-    jetzt.getDate() - 1,
-  );
-  const [row] = await db
-    .select({
-      gesamt: count(),
-      kritisch: sql<number>`count(*) filter (where ${faults.prioritaet} = 'kritisch')::int`,
-    })
-    .from(faults)
-    .where(and(eq(faults.machineId, machineId), gte(faults.datum, grenze)));
-  return {
-    gesamt: Number(row?.gesamt ?? 0),
-    kritisch: Number(row?.kritisch ?? 0),
-  };
 }

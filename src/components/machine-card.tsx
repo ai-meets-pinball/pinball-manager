@@ -44,6 +44,10 @@ export function MachineCard({
           <img
             src={machine.fotoUrl}
             alt={modellName(machine)}
+            width={64}
+            height={64}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-contain"
           />
         ) : null}

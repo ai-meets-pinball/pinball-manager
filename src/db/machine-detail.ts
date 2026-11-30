@@ -1,7 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  getClubPlans,
   getLetzteWartung,
   getMachineAusstattung,
   getMachineBesitzer,
@@ -15,20 +14,25 @@ import {
   getModelGuides,
   getModelKnowledge,
   getModelTipps,
-  getNeueFehlerSeitGestern,
+  getPlaeneFuer,
   getRepairShares,
   getShareDefaults,
   getSharedRepairsForModel,
   getUserClubs,
-  getUserPlans,
 } from "@/db/queries";
 import {
   clubs as clubsTable,
   maintenancePlans as maintenancePlansTable,
   repairs as repairsTable,
 } from "@/db/schema";
+import { getFamilie } from "@/db/queries/familie";
+import { neueFehlerSeitGestern } from "@/lib/fehler-status";
 import { darfClub } from "@/lib/rechte";
-import { getClubRole, requireMachineAccess } from "@/lib/session";
+import {
+  getClubRole,
+  getUserClubIds,
+  requireMachineAccess,
+} from "@/lib/session";
 
 /*
   Alles, was die Maschinen-Detailseite anzeigt — hinter einem Aufruf.
@@ -52,31 +56,13 @@ export async function getMachineDetail(id: string) {
   // Server Actions durchsetzen.
   const { user, machine, darf } = await requireMachineAccess(id);
 
-  // Keiner dieser Schritte braucht das Ergebnis eines anderen — alles hängt
-  // nur an `id`, `user` und der bereits geladenen Maschine. Der Treiber hält
-  // standardmäßig zehn Verbindungen, der Rest reiht sich ein.
-  const [
-    club,
-    besitzer,
-    clubRolle,
-    alleFehler,
-    letzteWartung,
-    deltaFehler,
-    repairsRoh,
-    fakten,
-    guides,
-    tipps,
-    generation,
-    wartungsTasks,
-    wartungsStandard,
-    geteilteReparaturen,
-    meineClubs,
-    shareDefaults,
-    repairShares,
-    ausstattung,
-    geraeteTermine,
-    geraeteDokumente,
-  ] = await Promise.all([
+  // Keiner dieser Schritte braucht das Ergebnis eines anderen — trotzdem in
+  // Vierer-Paketen statt in EINEM Promise.all: hinter dem Supabase-Pooler
+  // bleiben Abfragen jenseits der zehn Treiber-Verbindungen hängen, statt zu
+  // warten (siehe db/queries/nutzung.ts). Das erste Paket lädt Familie und
+  // Club-ids vor; beide sind per cache() gemerkt, die Wissens- und
+  // Teilen-Abfragen danach bekommen sie ohne weiteren Rundgang.
+  const [club, alleFehler] = await Promise.all([
     // requireMachineAccess lädt die Maschine bereits; hier fehlt nur der
     // Club-Name, und den auch nur für Club-Maschinen.
     machine.clubId
@@ -87,14 +73,21 @@ export async function getMachineDetail(id: string) {
           })
           .then((c) => c ?? null)
       : null,
+    getMachineFaults(id),
+    machine.modelId ? getFamilie(machine.modelId) : null,
+    getUserClubIds(user.id),
+  ]);
+  // Club-Rolle des Betrachters — für die Frage „darf er den Besitzer einladen?".
+  // Schon von requireMachineAccess geladen (cache()), also keine Abfrage.
+  const clubRolle = machine.clubId
+    ? await getClubRole(user.id, machine.clubId)
+    : null;
+
+  const [besitzer, letzteWartung, repairsRoh, fakten] = await Promise.all([
     // Tatsächliche Besitzer (n:m — ein Gerät kann mehrere haben), rein
     // informativ, siehe Schema.
     getMachineBesitzer(id),
-    // Club-Rolle des Betrachters — für die Frage „darf er den Besitzer einladen?".
-    machine.clubId ? getClubRole(user.id, machine.clubId) : null,
-    getMachineFaults(id),
     getLetzteWartung(id),
-    getNeueFehlerSeitGestern(id),
     // Reparaturen samt ihrer behobenen Fehler (n:m, Datenmodell Phase 3).
     db.query.repairs.findMany({
       where: eq(repairsTable.machineId, id),
@@ -108,6 +101,9 @@ export async function getMachineDetail(id: string) {
     machine.modelId
       ? getModelKnowledge(user, machine.modelId)
       : getMachineKnowledge(user, id),
+  ]);
+
+  const [guides, tipps, generation, wartungsTasks] = await Promise.all([
     machine.modelId
       ? getModelGuides(user, machine.modelId)
       : getMachineGuides(user, id),
@@ -118,43 +114,52 @@ export async function getMachineDetail(id: string) {
     // Hardware-Generation statt nur für dieses Modell.
     machine.modelId ? getModelGeneration(machine.modelId) : null,
     getMaintenanceTasks(id),
-    // Verknüpfter Standard-Wartungsplan (oder null = eigener Plan/Kopie).
-    machine.maintenancePlanId
-      ? db.query.maintenancePlans
-          .findFirst({
-            where: eq(maintenancePlansTable.id, machine.maintenancePlanId),
-            columns: { name: true },
-          })
-          .then((p) => p ?? null)
-      : null,
-    machine.modelId ? getSharedRepairsForModel(user, machine.modelId, id) : [],
-    getUserClubs(user.id),
-    getShareDefaults(machine),
-    getRepairShares(id),
-    getMachineAusstattung(id),
-    getMachineTermine(id),
-    getMachineDokumente(id),
   ]);
 
+  const [wartungsStandard, geteilteReparaturen, meineClubs, shareDefaults] =
+    await Promise.all([
+      // Verknüpfter Standard-Wartungsplan (oder null = eigener Plan/Kopie).
+      machine.maintenancePlanId
+        ? db.query.maintenancePlans
+            .findFirst({
+              where: eq(maintenancePlansTable.id, machine.maintenancePlanId),
+              columns: { name: true },
+            })
+            .then((p) => p ?? null)
+        : null,
+      machine.modelId
+        ? getSharedRepairsForModel(user, machine.modelId, id)
+        : [],
+      getUserClubs(user.id),
+      getShareDefaults(machine),
+    ]);
+
+  const [repairShares, ausstattung, geraeteTermine, geraeteDokumente] =
+    await Promise.all([
+      getRepairShares(id),
+      getMachineAusstattung(id),
+      getMachineTermine(id),
+      getMachineDokumente(id),
+    ]);
+
   const offene = alleFehler.filter((f) => f.status !== "behoben");
+  const deltaFehler = neueFehlerSeitGestern(alleFehler, new Date());
 
   // Verknüpfbare Wartungspläne fürs Picker-Dropdown: eigene + die der Clubs des
-  // Nutzers, gruppiert (Mehrfach-Pläne je Besitzer).
+  // Nutzers, gruppiert (Mehrfach-Pläne je Besitzer) — eine Abfrage für alle.
+  const plaene = await getPlaeneFuer(
+    user.id,
+    meineClubs.map((c) => c.id),
+  );
   const linkbarePlaene = [
-    ...(await getUserPlans(user.id)).map((p) => ({
-      ...p,
-      gruppe: "Meine Pläne",
-    })),
-    ...(
-      await Promise.all(
-        meineClubs.map(async (c) =>
-          (await getClubPlans(c.id)).map((p) => ({
-            ...p,
-            gruppe: `Standard ${c.name}`,
-          })),
-        ),
-      )
-    ).flat(),
+    ...plaene
+      .filter((p) => p.clubId === null)
+      .map((p) => ({ id: p.id, name: p.name, gruppe: "Meine Pläne" })),
+    ...meineClubs.flatMap((c) =>
+      plaene
+        .filter((p) => p.clubId === c.id)
+        .map((p) => ({ id: p.id, name: p.name, gruppe: `Standard ${c.name}` })),
+    ),
   ];
 
   return {

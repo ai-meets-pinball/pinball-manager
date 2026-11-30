@@ -87,6 +87,10 @@ export default async function SammlungPage({
                   <img
                     src={m.fotoUrl}
                     alt={modellName(m)}
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
                     className="h-12 w-12 flex-none rounded-[var(--radius)] bg-[var(--color-inset)] object-contain"
                   />
                 ) : (

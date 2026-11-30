@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 import { db } from "@/db";
 import {
@@ -47,6 +48,12 @@ export type SessionUser = {
   email: string;
   /** Globale Rollen-Keys (clubId = NULL), z. B. ["superadmin"]. */
   roles: string[];
+  /** Profil für den Avatar in der Kopfzeile — kommt mit der Session (auth.ts,
+      additionalFields), damit das Layout keine eigene Abfrage braucht. */
+  image?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  initials?: string | null;
 };
 
 /** Katalog-ID zu einem Rollen-Key. Wirft, wenn die Rolle fehlt (Seed-Fehler). */
@@ -93,17 +100,30 @@ export const getCurrentUser = cache(
 
     // Aktiver Tag für die Nutzungsübersicht (/admin/nutzung): eine Zeile je
     // Nutzer und UTC-Kalendertag, idempotent über den Primärschlüssel. Best
-    // effort — ein Fehler hier darf keine Seite blockieren.
-    try {
-      await db
-        .insert(nutzungTage)
-        .values({ userId: u.id, tag: heuteUtc() })
-        .onConflictDoNothing();
-    } catch (e) {
-      console.error("[nutzung-tage]", (e as Error).message);
-    }
+    // effort — ein Fehler hier darf keine Seite blockieren. Per after(): die
+    // Seite wartet nicht auf diesen Schreibvorgang.
+    const userId = u.id;
+    after(async () => {
+      try {
+        await db
+          .insert(nutzungTage)
+          .values({ userId, tag: heuteUtc() })
+          .onConflictDoNothing();
+      } catch (e) {
+        console.error("[nutzung-tage]", (e as Error).message);
+      }
+    });
 
-    return { id: u.id, name: u.name, email: u.email, roles: keys };
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      roles: keys,
+      image: u.image,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      initials: u.initials,
+    };
   },
 );
 
@@ -146,8 +166,10 @@ export async function requireSuperAdmin(): Promise<SessionUser> {
 
 /* ── Club-Rollen ──────────────────────────────────────────────────────────── */
 
-/** Rollen-Key des Nutzers in diesem Club — oder null (= kein Mitglied). */
-export async function getClubRole(
+/** Rollen-Key des Nutzers in diesem Club — oder null (= kein Mitglied).
+    `cache()`: Zugriffsprüfung und Seite fragen dieselbe Rolle je Request
+    mehrfach — geladen wird sie einmal. */
+export const getClubRole = cache(async function getClubRole(
   userId: string,
   clubId: string,
 ): Promise<string | null> {
@@ -163,7 +185,7 @@ export async function getClubRole(
     )
     .limit(1);
   return row?.key ?? null;
-}
+});
 
 /** Mitglied = hat irgendeine Rolle in diesem Club. */
 export async function isClubMember(userId: string, clubId: string) {
@@ -184,7 +206,9 @@ export async function isClubManager(userId: string, clubId: string) {
     Liegt hier bei den übrigen Mitgliedschafts-Helfern, damit lib/sharing.ts
     sie nutzen kann, ohne db/queries.ts zu importieren — das ergäbe einen
     Import-Zyklus (queries → sharing → queries). */
-export async function getUserClubIds(userId: string): Promise<string[]> {
+export const getUserClubIds = cache(async function getUserClubIds(
+  userId: string,
+): Promise<string[]> {
   const rows = await db
     .select({ clubId: roleAssignments.clubId })
     .from(roleAssignments)
@@ -195,7 +219,7 @@ export async function getUserClubIds(userId: string): Promise<string[]> {
       ),
     );
   return rows.map((r) => r.clubId).filter((id): id is string => id !== null);
-}
+});
 
 /** Anzahl der Owner eines Clubs — für die „mind. 1 Owner"-Invariante
     (istLetzterOwner in lib/rechte.ts). */

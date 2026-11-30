@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fehlerStatusNachReparatur } from "@/lib/fehler-status";
+import { fehlerStatusNachReparatur, neueFehlerSeitGestern } from "@/lib/fehler-status";
 
 /*
   Eine Reparatur führt den Status ihrer verknüpften Fehler (Feedback 09/2026,
@@ -29,5 +29,26 @@ describe("fehlerStatusNachReparatur", () => {
     for (const s of ["offen", "quittiert", "in Arbeit", "behoben"] as const) {
       expect(fehlerStatusNachReparatur("offen", s)).toBeNull();
     }
+  });
+});
+
+describe("neueFehlerSeitGestern", () => {
+  const jetzt = new Date(2026, 10, 30, 15, 0); // 30.11., 15:00 lokal
+  const f = (datum: Date, prioritaet = "mittel") => ({ datum, prioritaet });
+
+  it("zählt ab gestern 00:00 (lokal) — die Grenze selbst zählt mit", () => {
+    const r = neueFehlerSeitGestern(
+      [
+        f(new Date(2026, 10, 30, 9, 0)),
+        f(new Date(2026, 10, 29, 0, 0), "kritisch"), // genau die Grenze
+        f(new Date(2026, 10, 28, 23, 59, 59), "kritisch"), // eine Sekunde davor
+      ],
+      jetzt,
+    );
+    expect(r).toEqual({ gesamt: 2, kritisch: 1 });
+  });
+
+  it("ohne Fehler: null und null", () => {
+    expect(neueFehlerSeitGestern([], jetzt)).toEqual({ gesamt: 0, kritisch: 0 });
   });
 });

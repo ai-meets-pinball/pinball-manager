@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { mindestens } from "@/lib/rechte";
 import { anzahl } from "@/lib/format";
 import { machines, maintenancePlanItems } from "@/db/schema";
-import { getClubPlans, getUserClubs, getUserPlans } from "@/db/queries";
+import { getPlaeneFuer, getUserClubs } from "@/db/queries";
 import { requireUser } from "@/lib/session";
 
 /*
@@ -39,26 +39,31 @@ export default async function WartungsplaenePage({
 
   const meineClubs = await getUserClubs(me.id);
 
+  // Eigene Pläne und die aller meiner Clubs — eine Abfrage statt einer je Club.
+  const plaene = await getPlaeneFuer(
+    me.id,
+    meineClubs.map((c) => c.id),
+  );
   const eintraege: PlanEintrag[] = [
-    ...(await getUserPlans(me.id)).map((p) => ({
-      planId: p.id,
-      label: p.name,
-      ownerLabel: "Mein Plan",
-      manager: true,
-    })),
-    ...(
-      await Promise.all(
-        meineClubs.map(async (c) => {
-          const manager = mindestens(c.rolle, "admin");
-          return (await getClubPlans(c.id)).map((p) => ({
-            planId: p.id,
-            label: p.name,
-            ownerLabel: `Standard ${c.name}`,
-            manager,
-          }));
-        }),
-      )
-    ).flat(),
+    ...plaene
+      .filter((p) => p.clubId === null)
+      .map((p) => ({
+        planId: p.id,
+        label: p.name,
+        ownerLabel: "Mein Plan",
+        manager: true,
+      })),
+    ...meineClubs.flatMap((c) => {
+      const manager = mindestens(c.rolle, "admin");
+      return plaene
+        .filter((p) => p.clubId === c.id)
+        .map((p) => ({
+          planId: p.id,
+          label: p.name,
+          ownerLabel: `Standard ${c.name}`,
+          manager,
+        }));
+    }),
   ];
 
   // Punktezahl je Plan — für die Reiter-Badges (eine Abfrage).

@@ -118,6 +118,26 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Weniger Datenbank-Abfragen je Seite** (1.99, Schnitt 1 nach der Umfrage).
+  Gemessen auf der E2E-DB (`log_statement = 'all'`, je Seite ein Aufruf als
+  Club-Mitglied), vorher → nachher: Übersicht 14 → 10, Maschinenliste 12 → 9,
+  Maschinenseite 38 → 27 (je Reiter), Club 12 → 10, Modell 19 → 11,
+  Termine 7 → 6. Wodurch: `getUserClubIds`, `getClubRole`, `getFamilie` per
+  `cache()` einmal je Request; Avatar-Profil kommt mit der Session
+  (`additionalFields` in `lib/auth.ts`) statt aus einer Layout-Abfrage; der
+  Nutzungstag wird per `after()` nach der Antwort geschrieben; Maschinenseite
+  lädt in Vierer-Paketen statt in einem `Promise.all` mit 20 Einträgen (das
+  brach die Pool-Regel), Delta „seit gestern" aus der geladenen Fehlerliste
+  (`neueFehlerSeitGestern`, lib/fehler-status.ts), Wartungspläne in einer
+  Abfrage (`getPlaeneFuer`); Maschinenliste lädt drei Schritte parallel;
+  Listenfotos mit `loading="lazy"`. Volle E2E-Suite 125/125.
+  **Nicht gebaut, offen für Frank:** Session-Cookie-Cache (−2 je Seite, aber
+  ein Widerruf wirkt verzögert); Maschinenseite je Reiter laden (−12–15);
+  `getLoeschfolgen` (4–6 Abfragen) nur bei Bedarf — der Löschen-Knopf steht im
+  Kopf jedes Reiters, also blieb es; `next/image` für Fotos (Bildkontingent);
+  Indizes (Better-Auth-Standard, Fremdschlüssel der Maschinenseite; Migration);
+  zod aus dem Browser-Paket (≈ 64 KB gzip auf 21 Routen); `createFault` wartet
+  auf WhatsApp/Mail; Pool-Einstellungen in `db/index.ts`.
 - **Funktionen laufen in Frankfurt** (Umfrage: „Seiten laden träge", 1.98):
   `vercel.json` → `"regions": ["fra1"]`. Vorher liefen die Funktionen in
   Washington (iad1, Vercel-Standard), die Datenbank liegt in Frankfurt — jede

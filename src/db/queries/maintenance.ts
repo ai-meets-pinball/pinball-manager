@@ -5,6 +5,7 @@ import {
   eq,
   inArray,
   lte,
+  or,
 } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -45,21 +46,25 @@ const STATUS_RANG: Record<FaelligkeitsStatus, number> = {
 
 /** Wartungspunkte einer Maschine samt Historie und berechnetem Fälligkeits-
     Status, sortiert nach Dringlichkeit → Priorität → Titel. */
-/** Alle Wartungspläne eines Nutzers (privat), alphabetisch. */
-export async function getUserPlans(userId: string) {
+/** Eigene Pläne und die der genannten Clubs in EINER Abfrage, alphabetisch —
+    `clubId` sagt, wohin ein Plan gehört (null = eigener Plan). Ersetzt eine
+    Abfrage je Club. */
+export async function getPlaeneFuer(userId: string, clubIds: string[]) {
   return db
-    .select({ id: maintenancePlans.id, name: maintenancePlans.name })
+    .select({
+      id: maintenancePlans.id,
+      name: maintenancePlans.name,
+      clubId: maintenancePlans.clubId,
+    })
     .from(maintenancePlans)
-    .where(eq(maintenancePlans.userId, userId))
-    .orderBy(maintenancePlans.name);
-}
-
-/** Alle Wartungspläne eines Clubs, alphabetisch. */
-export async function getClubPlans(clubId: string) {
-  return db
-    .select({ id: maintenancePlans.id, name: maintenancePlans.name })
-    .from(maintenancePlans)
-    .where(eq(maintenancePlans.clubId, clubId))
+    .where(
+      clubIds.length > 0
+        ? or(
+            eq(maintenancePlans.userId, userId),
+            inArray(maintenancePlans.clubId, clubIds),
+          )
+        : eq(maintenancePlans.userId, userId),
+    )
     .orderBy(maintenancePlans.name);
 }
 

@@ -1,5 +1,6 @@
 import { alias } from "drizzle-orm/pg-core";
 import { and, eq, isNotNull, or } from "drizzle-orm";
+import { cache } from "react";
 import { db } from "@/db";
 import { machineModels } from "@/db/schema";
 
@@ -34,7 +35,11 @@ export type FamilienMitglied = {
   generationId: string | null;
 };
 
-export async function getFamilie(modelId: string): Promise<Familie> {
+/* `cache()`: Wissen, Guides, Tipps, Generation und geteilte Reparaturen fragen
+   je Request dieselbe Familie — geladen wird sie einmal. */
+export const getFamilie = cache(async function getFamilie(
+  modelId: string,
+): Promise<Familie> {
   const m = alias(machineModels, "m");
   const rows = await db
     .select({
@@ -72,4 +77,4 @@ export async function getFamilie(modelId: string): Promise<Familie> {
     generationId:
       selbst?.generationId ?? rows.find((r) => r.generationId)?.generationId ?? null,
   };
-}
+});
