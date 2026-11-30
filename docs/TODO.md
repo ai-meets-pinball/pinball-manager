@@ -118,6 +118,25 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Ursache des „Abfragen hängen für immer" gefunden, Abstand vergrößert** (2.01).
+  Sonde gegen Production (nur lesend): sind alle Verbindungen des Treibers
+  beschäftigt, schickt postgres-js weitere Abfragen per Pipelining auf eine
+  beschäftigte Verbindung, und der Supabase-Pooler (Transaction-Mode)
+  beantwortet sie nie — 12 parallel hängen mit `max` 1 bis 10; 41 parallel
+  hängen mit `max: 40`, 40 laufen in 0,03 s. `max_pipeline: 0` behebt den
+  Hänger, bricht aber jede Transaktion (UNSAFE_TRANSACTION — die E2E-Suite
+  hat es gefangen, nie deployt); `max_pipeline: 1` hilft nicht. Deshalb in
+  `src/db/index.ts`: `max: 30` (statt 10) und `connect_timeout: 10`; bewusst
+  kein `idle_timeout` — ein neuer Verbindungsaufbau kostet ≈ 250 ms, eine
+  warme Abfrage ≈ 25 ms, bei wenig Verkehr träfe das fast jeden Aufruf. Abstand,
+  keine Heilung: mehr als 30 gleichzeitige Abfragen in EINER Instanz hingen
+  weiter — die Vierer-Regel bleibt. Heilung wäre der Session-Pooler (Port
+  5432) oder eine direkte Verbindung; offen.
+  **Nicht gebaut — Session-Cookie-Cache:** Better Auth kann den Cache in
+  Server-Komponenten nicht erneuern (nur in Actions/Routen), er wirkte also
+  nur 5 min nach Login oder letzter Aktion; dazu veraltete Profilangaben in
+  der Kopfzeile und verzögerter Widerruf. Aufwand und Risiko für ≈ 2
+  Abfragen je Seite — verworfen, bis Frank anders entscheidet.
 - **Maschinenseite lädt je Reiter, Meldungen warten nicht auf Benachrichtigungen**
   (2.00, Schnitt 2). Maschinenseite je Reiter 27 → 19–23 Abfragen (Übersicht
   20, Fehler/Termine/Handbuch/Tipps/Dokumente 19, Guide 21, Wartung 22,

@@ -63,9 +63,9 @@ export async function getMachineDetail(id: string, gewuenscht?: string) {
   const { user, machine, darf } = await requireMachineAccess(id);
 
   // Keiner dieser Schritte braucht das Ergebnis eines anderen — trotzdem in
-  // Vierer-Paketen statt in EINEM Promise.all: hinter dem Supabase-Pooler
-  // bleiben Abfragen jenseits der zehn Treiber-Verbindungen hängen, statt zu
-  // warten (siehe db/queries/nutzung.ts). Das erste Paket lädt Familie und
+  // Vierer-Paketen statt in EINEM Promise.all: sind alle Verbindungen des
+  // Treibers beschäftigt, bleiben weitere Abfragen hinter dem Supabase-Pooler
+  // hängen (db/index.ts). Das erste Paket lädt Familie und
   // Club-ids vor; beide sind per cache() gemerkt, die Wissens- und
   // Teilen-Abfragen danach bekommen sie ohne weiteren Rundgang.
   const [club, alleFehler] = await Promise.all([
