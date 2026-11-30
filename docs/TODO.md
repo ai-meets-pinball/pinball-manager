@@ -116,8 +116,14 @@ Nicht in 1a:
   Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
   Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
 
-## Umgesetzt 11/2026 (Stand 2026-11-29)
+## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Funktionen laufen in Frankfurt** (Umfrage: „Seiten laden träge", 1.98):
+  `vercel.json` → `"regions": ["fra1"]`. Vorher liefen die Funktionen in
+  Washington (iad1, Vercel-Standard), die Datenbank liegt in Frankfurt — jede
+  Abfrage ging zweimal über den Atlantik (≈ 90 ms statt ≈ 20 ms), und eine
+  Seite stellt ihre Abfragen nacheinander (Pooler, siehe DB-Pool-Regel).
+  Nächster Schritt nur nach Messung: Zahl der Abfragen je Seite senken.
 - **Umfrage präsentieren und Teilnehmende anschreiben** (Frank, 1.97): Seite
   `/praesentation/umfragen/<id>` (Super-Admin, ohne Navigation, zum Teilen des
   Bildschirms) — anonym: nur Zählungen (`ohneNamen`), Kernaussagen, Themen,
