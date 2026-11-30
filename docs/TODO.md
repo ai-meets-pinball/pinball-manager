@@ -118,6 +118,38 @@ Nicht in 1a:
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 
+- **Offene Punkte aufgeräumt** (2.06).
+  - *Änderungsprotokoll `/log`:* stand seit dem 26.08. still („letzte zwei
+    Wochen"). Oben ein neuer Abschnitt September bis November 2026 (Liste
+    `neu`); die August-Abschnitte bleiben darunter. Nachtragen = Punkte in
+    `neu` ergänzen. Die Roadmap am Seitenende ist NICHT überarbeitet.
+  - *Original erreichbar:* seit 2.04 öffnet das Antippen die mittlere Fassung;
+    ein zweiter Knopf unten links an der Kachel führt jetzt zum Original
+    (`FotoZoom`, Eigenschaft `original`) — nur, wo es eine mittlere Fassung gibt.
+  - *Formular mit abgelaufener Sitzung:* zeigte „This page couldn't load",
+    weil der Proxy den Action-POST zur Anmeldung umleitete. Der Proxy lässt
+    Formulare (`next-action`) jetzt durch; `requireUser` leitet in der Action
+    selbst um. Bestand schon vor dem Session-Cache.
+  - *E2E „PDF über 4 MB … ist danach weg":* fiel einmal durch, weil die Route
+    im `finally` löscht — NACH der Meldung, auf die der Test wartete. Der Test
+    fragt jetzt nach, bis die Datei weg ist.
+  - *E2E „Sammel-QR: Liste ist alphabetisch":* las die Liste, ohne auf sie zu
+    warten (`allInnerTexts`), und fiel bei warmem Server zwei von drei Mal
+    durch — auch auf dem Stand von 2.05. Wartet jetzt auf die sechs Zeilen.
+  - *Hilfe-Layout:* lud das Profil mit eigener Abfrage; es kommt mit der
+    Sitzung (eine Abfrage weniger auf jeder Hilfe-Seite).
+  - *Pooler-Hänger, zweite Sonde (nur lesend):* der Hänger braucht mehrere
+    PARAMETERLOSE Abfragen jenseits von `max` (12 bei `max: 5` hängen, 6
+    laufen; mit Parametern oder gemischt laufen alle). Der Session-Modus
+    (Port 5432) hängt nicht, deckelt aber bei 15 Verbindungen und antwortet
+    darüber mit EMAXCONNSESSION — verworfen. Entscheidung: Transaction-Pooler
+    mit `max: 30` und der Vierer-Regel bleibt.
+  - *Indizes:* nicht angelegt. Production am 2026-11-30: die größte Tabelle
+    der Maschinenseite hat 144 kB (machines, 281 Zeilen), faults 32 kB — so
+    kleine Tabellen liest Postgres ohnehin am Stück. Wieder ansehen, wenn eine
+    Tabelle einige tausend Zeilen erreicht.
+  - Admin-Hilfe um »Fotos« ergänzt; zwei Regeln in CLAUDE.md (Session-Cache
+    nur fürs Lesen, Foto-Fassungen).
 - **Foto-Nachtrag trägt nur ein, was er selbst hochgeladen hat** (2.05).
   Nachzug zu 2.04 aus der Sicherheitsprüfung des Commits: alle Gäste teilen
   sich den Ordner „gast"; wer die Adresse eines alten Gast-Fotos kennt, hätte
@@ -128,6 +160,10 @@ Nicht in 1a:
   hochlädt, überschreibt). Beim normalen Speichern besteht die Lücke nicht:
   den Namen des Originals kennt vor dem Speichern nur der Browser, der es
   hochgeladen hat, und überschreiben darf niemand.
+  Franks Lauf am 2026-11-30 (noch mit 2.04) per Sonde nachgeprüft: 21 von 21
+  Fotos nachgetragen, 35 Fassungs-Dateien in einem Lauf (14:30:11–14:30:55
+  UTC), keine davon unverzeichnet — nichts untergeschoben. Originale 1–4 MB,
+  kleine Fassung 17–76 KB, mittlere 209–404 KB.
 - **Hochgeladene Fotos in drei Größen** (2.04). Ein Upload (Fehlerfoto,
   Maschinenfoto, Profilbild) bleibt als Original liegen; der BROWSER erzeugt
   gleich danach zwei verkleinerte Fassungen und legt sie daneben —

@@ -378,6 +378,7 @@ export default async function MachineDetailPage({
             <FotoZoom
               src={machine.fotoKleinUrl ?? machine.fotoUrl}
               gross={machine.fotoMittelUrl ?? machine.fotoUrl}
+              original={machine.fotoUrl}
               alt={modellName(machine)}
             />
           ) : null}

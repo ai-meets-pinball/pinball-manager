@@ -87,6 +87,8 @@ test.describe("Fehler erfassen", () => {
     await page.goto(`/machines/${machineId}?bereich=fehler`);
     const kachel = page.getByRole("link", { name: "Foto zum Fehler" }).filter({ has: page.locator(`img[src="${klein}"]`) });
     await expect(kachel).toHaveAttribute("href", mittel);
+    // Das Original bleibt erreichbar: eigener Knopf an der Kachel.
+    await expect(page.getByRole("link", { name: "Original öffnen (volle Auflösung)" })).toHaveAttribute("href", url);
   });
 
   test("Admin → Fotos trägt fehlende Fassungen nach — auch im Ordner eines anderen", async ({ page }) => {

@@ -56,9 +56,14 @@ export function proxy(request: NextRequest) {
     : "Content-Security-Policy";
 
   const { pathname, search } = request.nextUrl;
+  // Ein Formular (Server Action, Header `next-action`) wird NICHT umgeleitet:
+  // der Browser erwartet darauf eine Action-Antwort und zeigte bei einer
+  // Umleitung „This page couldn't load". Die Action läuft, requireUser findet
+  // keine Sitzung und schickt selbst zur Anmeldung — das versteht der Browser.
   if (
     PROTECTED.some((p) => pathname.startsWith(p)) &&
-    !getSessionCookie(request)
+    !getSessionCookie(request) &&
+    !request.headers.has("next-action")
   ) {
     // Deep-Link erhalten: das Ziel wandert als ?von= mit zum Login (die
     // Login-Seite springt nach der Anmeldung dorthin zurück) — wichtig z. B.

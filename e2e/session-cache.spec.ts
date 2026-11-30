@@ -90,6 +90,20 @@ test.describe("Session-Cache", () => {
     expect(u.name).not.toBe("Nicht Gespeichert");
   });
 
+  test("abgelaufene Sitzung: ein Formular führt zur Anmeldung, nicht auf eine Fehlerseite", async ({ page, context }) => {
+    await loginAs(page, USERS.member);
+    await page.goto("/account");
+    await page.waitForLoadState("networkidle");
+    // Wie nach Ablauf: der Browser hat keine Sitzungs-Cookies mehr.
+    await context.clearCookies();
+
+    await page.getByLabel("Vorname", { exact: true }).fill("Nicht");
+    await page.getByLabel("Nachname", { exact: true }).fill("Gespeichert");
+    await page.getByRole("button", { name: "Profil speichern" }).click();
+    await page.waitForURL("**/login**");
+    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
+  });
+
   test("ein geändertes Profil steht sofort in der Kopfzeile", async ({ page }) => {
     const [vorher] = await sql`
       SELECT name, first_name, last_name, initials FROM "user" WHERE email = ${USERS.member}`;

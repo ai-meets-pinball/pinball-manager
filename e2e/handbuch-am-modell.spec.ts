@@ -119,11 +119,16 @@ test.describe("Handbuch am Modell", () => {
     await expect(page.getByText("Die Datei ist kein PDF (Signatur fehlt).")).toBeVisible({
       timeout: 60_000,
     });
-    const rest = await list({
-      prefix: `handbuch-tmp/${adminId}/`,
-      token: process.env.HANDBUCH_BLOB_READ_WRITE_TOKEN,
-    });
-    expect(rest.blobs).toEqual([]);
+    // Die Route löscht im `finally` — also NACH der Meldung, die der Browser
+    // schon zeigt. Deshalb nachfragen, bis die Datei weg ist, statt einmal.
+    await expect
+      .poll(
+        async () =>
+          (await list({ prefix: `handbuch-tmp/${adminId}/`, token: process.env.HANDBUCH_BLOB_READ_WRITE_TOKEN }))
+            .blobs.length,
+        { timeout: 20_000 },
+      )
+      .toBe(0);
   });
 
   test("Mitglied bekommt kein Upload-Token für den Zwischen-Store", async ({ page }) => {

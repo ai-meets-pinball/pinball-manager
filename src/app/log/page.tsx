@@ -8,13 +8,14 @@ import { clubs } from "@/db/schema";
 
 /*
   Öffentliche „Log"-Seite (Änderungsprotokoll) — bewusst NICHT in der Navigation
-  verlinkt, nur per /log erreichbar. Nutzerorientierte Neuerungen der letzten
-  zwei Wochen, plus ein paar Beispiel-QR-Etiketten (die QR-Fehlermeldung war das
-  Highlight). Design folgt der Startseite (Tokens, hell/dunkel).
+  verlinkt, nur per /log erreichbar. Nutzerorientierte Neuerungen: oben der
+  jüngste Abschnitt (`neu`), darunter die älteren samt Beispiel-QR-Etiketten
+  (die QR-Fehlermeldung war das Highlight im August). Design folgt der
+  Startseite (Tokens, hell/dunkel).
 */
 export const metadata = {
   title: "Änderungsprotokoll — Pinball Manager",
-  description: "Was in den letzten zwei Wochen neu dazugekommen ist.",
+  description: "Was seit dem Sommer 2026 neu dazugekommen ist.",
 };
 
 const hairlineGrid =
@@ -36,6 +37,63 @@ const qrFeatures = [
   {
     titel: "Sammel-QR",
     text: "Ein Code für eine ganze Sammlung (Club oder privat): erst Gerät aus einer Liste wählen, dann melden — gekennzeichnet als »aus Liste gewählt«.",
+  },
+];
+
+/* September bis November 2026 — der jüngste Abschnitt, steht oben. */
+const neu = [
+  {
+    eyebrow: "Tempo · nach der Umfrage",
+    items: [
+      "Häufigster Wunsch der Umfrage: schnellere Seiten. Die App läuft jetzt in Frankfurt, direkt neben der Datenbank, statt in den USA.",
+      "Jede Seite fragt die Datenbank deutlich seltener; die Maschinenseite lädt nur noch den Reiter, der gerade offen ist.",
+      "Hochgeladene Fotos gibt es in drei Größen: Listen zeigen eine kleine, Antippen öffnet eine mittlere, das Original bleibt über einen eigenen Knopf erreichbar.",
+      "Nach jedem Klick zeigt ein Spinner sofort, dass etwas passiert.",
+    ],
+  },
+  {
+    eyebrow: "Handbuch & Wissen",
+    items: [
+      "Handbuch direkt an einem Modell auswerten — auch ohne eigene Maschine dieses Modells.",
+      "Auch große Handbücher lassen sich auswerten. Das PDF wird weiterhin nicht gespeichert, nur die Tabellen daraus.",
+      "Tipps haben eine eigene Seite mit einfacher Formatierung; die Wissensbasis lässt sich nach Modell, Baujahr und Generation sortieren.",
+      "Geteilte Reparaturen bleiben als Tipp am Modell erhalten, wenn die Maschine gelöscht wird.",
+    ],
+  },
+  {
+    eyebrow: "Fehler & Reparaturen",
+    items: [
+      "Suche nach Fehlern und Lösungen im Fehler-Reiter.",
+      "Neuen Fehler direkt aus der Übersicht anlegen; offene Fehler stehen auch in der Maschinenliste.",
+      "Die Lösung aus der Reparatur steht direkt am Fehler.",
+      "Fehler nach Priorität sortiert, Melder wählbar, Mail an die Eigentümer bei einem neuen Fehler.",
+    ],
+  },
+  {
+    eyebrow: "Betrieb",
+    items: [
+      "Termine je Gerät mit Erinnerung per E-Mail.",
+      "Dokumente je Gerät: Links, Notizen und Dateien.",
+      "Kaufdatum je Maschine.",
+      "Sammel-QR mit Suche; QR-Etiketten als ganzer Bogen.",
+    ],
+  },
+  {
+    eyebrow: "Mitmachen",
+    items: [
+      "Umfragen mit persönlichem Link — ohne Anmeldung zu beantworten.",
+      "Eine Club-Einladung nutzt ein bestehendes Konto, statt ein zweites anzulegen.",
+      "Anleitung mit Suche und einem Einstiegs-Leitfaden je Zielgruppe.",
+    ],
+  },
+  {
+    eyebrow: "Bedienung",
+    items: [
+      "Am Handy eine Leiste unten für die wichtigsten Bereiche.",
+      "Filter, Sortierung und Ansicht bleiben erhalten; sortiert wird per Klick auf den Tabellenkopf.",
+      "Ein „Verwalten“ für Sammel-Aktionen statt zweier Leisten.",
+      "„Nach oben“-Knopf auf allen Seiten.",
+    ],
   },
 ];
 
@@ -132,6 +190,36 @@ function PromptKarte({ pk }: { pk: PromptKey }) {
   );
 }
 
+/* Raster aus Themen-Kacheln mit je einer Punktliste. */
+function NeuerungenRaster({
+  gruppen,
+}: {
+  gruppen: { eyebrow: string; items: string[] }[];
+}) {
+  return (
+    <div className={`grid grid-cols-1 sm:grid-cols-2 ${hairlineGrid}`}>
+      {gruppen.map((u) => (
+        <div key={u.eyebrow} className="bg-[var(--color-surface)] p-7">
+          <div className="mb-3.5 font-mono text-[11px] uppercase tracking-[1px] text-[var(--color-faint)]">
+            {u.eyebrow}
+          </div>
+          <ul className="space-y-2.5">
+            {u.items.map((it, i) => (
+              <li
+                key={i}
+                className="flex gap-2.5 text-[14px] leading-[1.6] text-[var(--color-muted)]"
+              >
+                <span className="mt-[9px] h-[5px] w-[5px] flex-none rounded-full bg-[var(--color-accent)]" />
+                <span>{it}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default async function LogPage() {
   const beispiele = await Promise.all(
     [
@@ -163,23 +251,36 @@ export default async function LogPage() {
       {/* ===== HERO ===== */}
       <section className="mx-auto max-w-[1000px] px-5 pb-12 pt-16 sm:px-12 md:pt-[88px]">
         <div className="mb-[22px] font-mono text-xs uppercase tracking-[1px] text-[var(--color-faint)]">
-          Änderungsprotokoll · 4.–19. August 2026
+          Änderungsprotokoll · August bis November 2026
         </div>
         <h1 className="mb-[22px] text-[34px] font-bold leading-[1.18] tracking-[-0.5px] sm:text-[46px]">
-          Neu in den letzten zwei Wochen.
+          Was neu dazugekommen ist.
         </h1>
         <p className="max-w-[560px] text-[17px] leading-[1.7] text-[var(--color-muted)]">
-          Viel Neues rund um Fehlererfassung, Handbücher und den laufenden
-          Betrieb. Das Highlight: Fehler lassen sich jetzt direkt am Gerät per
-          QR-Code melden — auch ohne Konto.
+          Oben das Jüngste: schnellere Seiten nach der Umfrage, Handbücher
+          direkt am Modell, die Suche nach Fehlern. Darunter der Stand vom
+          August mit der Fehlermeldung per QR-Code.
         </p>
+      </section>
+
+      {/* ===== JÜNGSTER ABSCHNITT ===== */}
+      <section className="mx-auto max-w-[1200px] border-t border-[var(--color-border)] px-5 py-[60px] sm:px-12">
+        <div className="mb-10 max-w-[640px]">
+          <div className="mb-3 font-mono text-xs uppercase tracking-[1px] text-[var(--color-accent)]">
+            September bis November 2026
+          </div>
+          <h2 className="text-[26px] font-bold tracking-[-0.3px] sm:text-[30px]">
+            Schneller, und näher am Handbuch.
+          </h2>
+        </div>
+        <NeuerungenRaster gruppen={neu} />
       </section>
 
       {/* ===== QR-HIGHLIGHT ===== */}
       <section className="mx-auto max-w-[1200px] border-t border-[var(--color-border)] px-5 py-[60px] sm:px-12">
         <div className="mb-10 max-w-[640px]">
           <div className="mb-3 font-mono text-xs uppercase tracking-[1px] text-[var(--color-accent)]">
-            Highlight · QR-Fehlermeldung
+            August 2026 · QR-Fehlermeldung
           </div>
           <h2 className="mb-3.5 text-[26px] font-bold tracking-[-0.3px] sm:text-[30px]">
             Fehler melden — direkt am Gerät.
@@ -273,33 +374,14 @@ export default async function LogPage() {
       <section className="mx-auto max-w-[1200px] border-t border-[var(--color-border)] px-5 py-[60px] sm:px-12">
         <div className="mb-10 max-w-[640px]">
           <div className="mb-3 font-mono text-xs uppercase tracking-[1px] text-[var(--color-faint)]">
-            Weitere Neuerungen
+            August 2026 · weitere Neuerungen
           </div>
           <h2 className="text-[26px] font-bold tracking-[-0.3px] sm:text-[30px]">
             Vom Handbuch bis zum Wartungsplan.
           </h2>
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${hairlineGrid}`}>
-          {updates.map((u) => (
-            <div key={u.eyebrow} className="bg-[var(--color-surface)] p-7">
-              <div className="mb-3.5 font-mono text-[11px] uppercase tracking-[1px] text-[var(--color-faint)]">
-                {u.eyebrow}
-              </div>
-              <ul className="space-y-2.5">
-                {u.items.map((it, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-2.5 text-[14px] leading-[1.6] text-[var(--color-muted)]"
-                  >
-                    <span className="mt-[9px] h-[5px] w-[5px] flex-none rounded-full bg-[var(--color-accent)]" />
-                    <span>{it}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <NeuerungenRaster gruppen={updates} />
       </section>
 
       {/* ===== TO-DO / ROADMAP (Dummy) ===== */}

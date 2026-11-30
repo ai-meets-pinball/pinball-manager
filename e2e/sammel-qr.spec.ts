@@ -38,9 +38,10 @@ test.describe("Sammel-QR: Sortierung und Suche", () => {
 
   test("Liste ist alphabetisch nach Modell", async ({ page }) => {
     await page.goto(`/s/${TOKEN}`);
-    const namen = await page
-      .getByRole("link", { name: /\| E2E Werke/ })
-      .allInnerTexts();
+    // allInnerTexts() wartet nicht — erst sicherstellen, dass die Liste da ist.
+    const zeilen = page.getByRole("link", { name: /\| E2E Werke/ });
+    await expect(zeilen).toHaveCount(MODELLE.length);
+    const namen = await zeilen.allInnerTexts();
     const modelle = namen.map((n) => n.split(" | ")[0].trim());
     expect(modelle).toEqual([...MODELLE].sort((a, b) => a.localeCompare(b, "de")));
   });

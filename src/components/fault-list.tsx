@@ -90,6 +90,7 @@ export function FaultList({
                     key={b.url}
                     src={b.klein ?? b.url}
                     gross={b.mittel ?? b.url}
+                    original={b.url}
                     alt="Foto zum Fehler"
                     quadrat
                   />

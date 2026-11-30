@@ -852,6 +852,23 @@ export const ADMIN_HILFE: HilfeSektion[] = [
     ],
   },
   {
+    key: "fotos",
+    titel: "Fotos",
+    nurSuperAdmin: true,
+    einleitung:
+      "Administration → »Fotos«: hochgeladene Fotos, zu denen noch keine verkleinerte Fassung verzeichnet ist.",
+    schritte: [
+      {
+        titel: "Drei Größen je Foto",
+        text: "Ein hochgeladenes Foto (Fehlerfoto, Maschinenfoto, Profilbild) bleibt als Original gespeichert. Gleich nach dem Hochladen erzeugt der Browser zwei verkleinerte Fassungen: eine kleine (512 px) für Listen, Kacheln und die Kopfzeile und eine mittlere (1600 px), die sich beim Antippen öffnet — das Profilbild bekommt nur die kleine. Fehlt eine Fassung, zeigt die Ansicht die nächstgrößere; ein Foto erscheint nie kaputt. Katalogbilder von OPDB haben keine Fassungen.",
+      },
+      {
+        titel: "Fassungen nachtragen",
+        text: "Die Liste zeigt Fotos ohne kleine Fassung: Fotos aus der Zeit davor und solche, bei denen der Browser nicht verkleinern konnte. »Kleine Fassungen erzeugen« lädt jedes Original in DEINEN Browser, verkleinert es dort und trägt die Fassungen ein — den Reiter offen lassen, bis die Statuszeile das Ergebnis nennt. Die Originale bleiben unverändert. »Ohne Fassung« in der Statuszeile ist normal bei Bildern, die schon höchstens 512 px groß sind.",
+      },
+    ],
+  },
+  {
     key: "betrieb",
     titel: "Betriebs-Hinweise",
     nurSuperAdmin: true,

@@ -1,8 +1,5 @@
-import { eq } from "drizzle-orm";
 import { Nav } from "@/components/nav";
 import { MarketingFooter, MarketingNav } from "@/components/site-chrome";
-import { db } from "@/db";
-import { user as userTable } from "@/db/schema";
 import { initialen } from "@/lib/format";
 import { getCurrentUser, isSuperAdmin, kannKuratieren } from "@/lib/session";
 
@@ -13,7 +10,8 @@ import { getCurrentUser, isSuperAdmin, kannKuratieren } from "@/lib/session";
   bleiben also gated.
 
   Die Kopfzeile passt sich an: Eingeloggte behalten ihre gewohnte App-Navigation,
-  Gäste sehen die öffentliche Marketing-Leiste (mit Anmelden-Button).
+  Gäste sehen die öffentliche Marketing-Leiste (mit Anmelden-Button). Das
+  Profil für den Avatar kommt mit der Session, wie im App-Layout.
 */
 export default async function HelpLayout({
   children,
@@ -32,17 +30,12 @@ export default async function HelpLayout({
     );
   }
 
-  const profil = await db.query.user.findFirst({
-    where: eq(userTable.id, user.id),
-    columns: { image: true, imageKlein: true, firstName: true, lastName: true, initials: true },
-  });
-
   return (
     <div className="min-h-screen">
       <Nav
         userName={user.name ?? user.email}
-        avatar={profil?.imageKlein ?? profil?.image ?? null}
-        kuerzel={initialen({ ...profil, name: user.name, email: user.email })}
+        avatar={user.imageKlein ?? user.image ?? null}
+        kuerzel={initialen(user)}
         isSuperAdmin={isSuperAdmin(user)}
         istKurator={kannKuratieren(user)}
       />
