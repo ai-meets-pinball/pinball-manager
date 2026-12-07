@@ -17,7 +17,10 @@ import { cardSurface } from "@/components/ui/card";
       actions  — rechtsbündig: die Server-Action-Formulare / Controls
       children — Ausnahme-Slot in voller Breite unterhalb (Inline-Formulare)
     Immer flex-wrap (mobil brechen die Zonen sauber um), immer Truncation auf
-    Titel/Untertitel.
+    Titel/Untertitel. Darf der Text umbrechen (`titleWrap`/`subtitleWrap`),
+    verlangt die Textzone 12rem für sich: sonst teilt sie sich am Handy die
+    Zeile mit Badges und Knöpfen und bricht fast Buchstabe für Buchstabe um
+    (Umfrage 11/2026) — so rutschen stattdessen Badges und Knöpfe darunter.
 */
 export function List({
   empty,
@@ -53,8 +56,14 @@ export function ListRow({
   kompakt = false,
   titleWrap = false,
   subtitleWrap = false,
+  id,
+  hervorgehoben = false,
   children,
 }: {
+  /** Sprungziel (`#id`), z. B. ein einzelner Fehler aus der Übersicht. */
+  id?: string;
+  /** Rahmen um die Zeile, auf die ein Link gezielt hat. */
+  hervorgehoben?: boolean;
   leading?: ReactNode;
   title: ReactNode;
   href?: string;
@@ -73,14 +82,16 @@ export function ListRow({
 }) {
   return (
     <li
-      className={
+      id={id}
+      data-hervorgehoben={hervorgehoben || undefined}
+      className={`${
         kompakt
           ? "flex flex-wrap items-center gap-3 px-3 py-2"
           : `${cardSurface} flex flex-wrap items-center gap-3`
-      }
+      }${id ? " scroll-mt-24" : ""}${hervorgehoben ? " ring-2 ring-[var(--color-accent)]" : ""}`}
     >
       {leading ? <div className="flex-none">{leading}</div> : null}
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 ${titleWrap || subtitleWrap ? "flex-[1_1_12rem]" : "flex-1"}`}>
         <p className={`font-medium ${titleWrap ? "break-words" : "truncate"}`}>
           {href ? (
             <Link href={href} className="hover:underline">

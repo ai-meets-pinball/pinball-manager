@@ -36,7 +36,8 @@ export type MailKategorie =
   | "fehler_neu"
   | "umfrage_einladung"
   | "umfrage_erinnerung"
-  | "umfrage_nachricht";
+  | "umfrage_nachricht"
+  | "nutzer_nachricht";
 
 /* Zentraler Versand: EINE Stelle spricht Resend an UND schreibt eine
    `mail_log`-Zeile. Das Protokollieren ist „best effort" — ein Log-Fehler
@@ -353,6 +354,23 @@ export async function sendUmfrageNachricht(
     to,
     subject: test ? `[Test] ${subject}` : subject,
     logText: `Nachricht an Umfrage-Teilnehmende${test ? " (Testmail)" : ""} an ${to}`,
+    html,
+  });
+}
+
+/** Nachricht an Nutzer der Plattform (Admin → Nachricht an alle) — derselbe
+    Renderer wie die Nachricht an Umfrage-Teilnehmende. */
+export async function sendNutzerNachricht(
+  to: string,
+  o: Parameters<typeof renderUmfrageNachricht>[0],
+  test = false,
+) {
+  const { subject, html } = renderUmfrageNachricht(o);
+  await sendeMail({
+    kategorie: "nutzer_nachricht",
+    to,
+    subject: test ? `[Test] ${subject}` : subject,
+    logText: `Nachricht an Nutzer${test ? " (Testmail)" : ""} an ${to}`,
     html,
   });
 }

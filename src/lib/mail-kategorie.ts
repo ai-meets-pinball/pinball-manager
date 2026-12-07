@@ -11,6 +11,7 @@ export const MAIL_KATEGORIE_LABEL: Record<string, string> = {
   feedback_neu: "Neue Meldung (an Admins)",
   feedback_status: "Melder-Benachrichtigung",
   fehler_neu: "Neuer Fehler (an Eigentümer)",
+  nutzer_nachricht: "Nachricht an alle",
 };
 
 export function mailKategorieLabel(kategorie: string): string {

@@ -199,6 +199,36 @@ test.describe("Umfragen", () => {
     await ctx.close();
   });
 
+  test("Öffentliche Ergebnisse: ohne Veröffentlichungsdatum 404, mit Datum für alle sichtbar — anonym", async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: BASE_URL });
+    const gast = await ctx.newPage();
+    expect((await gast.goto("/ergebnisse"))?.status()).toBe(404);
+
+    await sql`UPDATE umfragen SET zusammenfassung = ${sql.json({
+      stand: "2026-11-29",
+      veroeffentlicht: "2099-01-01",
+      kernaussagen: ["E2E Kernaussage"],
+      themen: [{ titel: "E2E Thema", text: "Seiten laden träge.", nennungen: 2 }],
+      massnahmen: [
+        { titel: "E2E Maßnahme", warum: "Häufigste Kritik.", prioritaet: "hoch", stand: "erledigt", kommentar: "E2E: läuft jetzt in Frankfurt." },
+        { titel: "E2E Wunsch", warum: "Zweimal genannt.", prioritaet: "mittel" },
+      ],
+    })} WHERE id = ${umfrageId}`;
+    expect((await gast.goto("/ergebnisse"))?.status()).toBe(200);
+    await expect(gast.getByRole("heading", { name: "Wie läuft's mit dem Pinball Manager?" })).toBeVisible();
+    await expect(gast.getByText("1 von 2", { exact: true })).toBeVisible();
+    await expect(gast.getByText("Was daraus geworden ist")).toBeVisible();
+    const massnahme = gast.getByRole("listitem").filter({ hasText: "E2E Maßnahme" });
+    await expect(massnahme.getByText("erledigt", { exact: true })).toBeVisible();
+    await expect(massnahme).toContainText("E2E: läuft jetzt in Frankfurt.");
+    await expect(gast.getByRole("heading", { name: /Modelle mit Spulen/ })).toBeVisible();
+    // „ja, gerne" ist die Antwort auf eine Frage „mit Namen" — öffentlich ohne Aufschlüsselung.
+    for (const verboten of [USERS.member, USERS.outsider, "E2E genervt", "ja, gerne"]) {
+      await expect(gast.locator("body")).not.toContainText(verboten);
+    }
+    await ctx.close();
+  });
+
   test("Erinnerung geht an die, die nicht fertig sind", async ({ page }) => {
     await loginAs(page, USERS.admin);
     await page.goto(`/admin/umfragen/${umfrageId}?tab=einladen`);

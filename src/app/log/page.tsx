@@ -63,6 +63,8 @@ const neu = [
   {
     eyebrow: "Fehler & Reparaturen",
     items: [
+      "Aus der Umfrage: ein Klick auf einen Fehler in der Übersicht führt direkt zu diesem Fehler; die offenen Fehler lassen sich als Liste drucken oder als PDF weitergeben.",
+      "Am Handy bricht ein langer Fehlertext nicht mehr Buchstabe für Buchstabe um.",
       "Suche nach Fehlern und Lösungen im Fehler-Reiter.",
       "Neuen Fehler direkt aus der Übersicht anlegen; offene Fehler stehen auch in der Maschinenliste.",
       "Die Lösung aus der Reparatur steht direkt am Fehler.",
@@ -82,6 +84,7 @@ const neu = [
     eyebrow: "Mitmachen",
     items: [
       "Umfragen mit persönlichem Link — ohne Anmeldung zu beantworten.",
+      "Die Ergebnisse der Umfrage stehen öffentlich unter /ergebnisse — samt dem, was daraus geworden ist.",
       "Eine Club-Einladung nutzt ein bestehendes Konto, statt ein zweites anzulegen.",
       "Anleitung mit Suche und einem Einstiegs-Leitfaden je Zielgruppe.",
     ],

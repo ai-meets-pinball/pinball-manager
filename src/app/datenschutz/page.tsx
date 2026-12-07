@@ -66,10 +66,13 @@ export default function DatenschutzPage() {
             <li>
               <strong>Umfragen:</strong> wenn du zu einer Umfrage eingeladen
               wirst, speichern wir deine Teilnahme (wann eingeladen und erinnert,
-              ob und wann du geantwortet hast) und deine Antworten. Die
-              Auswertung sieht nur der Betreiber; sie zeigt deine Antworten ohne
-              deinen Namen — außer bei Fragen, die in der Umfrage ausdrücklich
-              als „mit Namen“ gekennzeichnet sind. Einzelne Freitext-Antworten
+              ob und wann du geantwortet hast) und deine Antworten. Deine
+              einzelnen Antworten sieht nur der Betreiber; die Auswertung zeigt
+              sie ohne deinen Namen — außer bei Fragen, die in der Umfrage
+              ausdrücklich als „mit Namen“ gekennzeichnet sind.
+              Zusammengefasste Ergebnisse — Zählungen je Antwort und Themen
+              aus den Freitexten, ohne Namen und ohne wörtliche Zitate —
+              können wir veröffentlichen. Einzelne Freitext-Antworten
               kann der Betreiber ohne deinen Namen als Verbesserungsvorschlag
               übernehmen. Die Teilnahme ist freiwillig. Antworten bleiben
               gespeichert, solange dein Konto besteht; mit dem Löschen deines

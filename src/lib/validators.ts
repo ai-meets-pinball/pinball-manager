@@ -385,3 +385,10 @@ export const maintenanceImportSchema = z.object({
     }),
   ),
 });
+
+/** Betreff und Text einer Nachricht, die der Super-Admin per Knopf verschickt
+    (an Umfrage-Teilnehmende oder an alle Nutzer). */
+export const nachrichtSchema = z.object({
+  betreff: z.string().trim().min(1, "Bitte einen Betreff eintragen.").max(300),
+  text: z.string().trim().min(1, "Bitte einen Text eintragen.").max(20_000),
+});

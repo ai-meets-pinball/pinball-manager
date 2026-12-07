@@ -147,6 +147,29 @@ export async function getModelKnowledge(
     .orderBy(desc(knowledge.updatedAt));
 }
 
+/** Modelle mit ÖFFENTLICHEN Handbuch-Fakten samt Generation — für die
+    öffentliche Seite /ergebnisse (kein Nutzer, deshalb fest „öffentlich und
+    nicht verborgen" statt knowledgeVisibilityFilter). */
+export async function getOeffentlicheHandbuchModelle() {
+  return db
+    .selectDistinct({
+      generation: generations.name,
+      hersteller: machineModels.hersteller,
+      modell: machineModels.modell,
+      baujahr: machineModels.baujahr,
+    })
+    .from(knowledge)
+    .innerJoin(machineModels, eq(machineModels.id, knowledge.modelId))
+    .leftJoin(generations, eq(generations.id, machineModels.generationId))
+    .where(
+      and(
+        eq(knowledge.typ, "handbuch_fakten"),
+        eq(knowledge.visibility, "oeffentlich"),
+        isNull(knowledge.verborgenAm),
+      ),
+    );
+}
+
 /** Sichtbare Handbuch-Fakten einer Maschine ohne Modell (Maschinen-Ebene). */
 export async function getMachineKnowledge(
   currentUser: SessionUser,

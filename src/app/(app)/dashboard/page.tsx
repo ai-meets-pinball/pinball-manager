@@ -8,6 +8,7 @@ import {
   List as ListIcon,
   Plus,
   PowerOff,
+  Printer,
   Wrench,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -535,13 +536,22 @@ export default async function DashboardPage({
               aktiv: fehlerSort === s,
             }))}
           />
+          <ButtonLink
+            href={`/dashboard/fehler-liste?bereich=${encodeURIComponent(gewaehlt.join(","))}`}
+            variant="secondary"
+            size="sm"
+          >
+            <Printer size={14} /> Liste drucken
+          </ButtonLink>
         </div>
         <List empty="Keine offenen Fehler — läuft." kompakt={kompakt}>
           {fehler.map((f) => (
             <ListRow
               key={f.id}
               kompakt={kompakt}
-              href={`/machines/${f.machineId}?bereich=fehler`}
+              // Direkt zum Fehler (Umfrage 11/2026): der Reiter öffnet sich an
+              // dieser Zeile, sie ist umrahmt.
+              href={`/machines/${f.machineId}?bereich=fehler&fehler=${f.id}#fehler-${f.id}`}
               title={modellName(f)}
               subtitleWrap
               subtitle={`${f.beschreibung} · ${f.datum.toLocaleDateString("de-DE")}`}

@@ -11,6 +11,7 @@ import {
   Images,
   Layers,
   Mail,
+  Mails,
   Megaphone,
   MessageCircle,
   Send,
@@ -47,6 +48,7 @@ const TABS = [
     icon: Megaphone,
     exact: false,
   },
+  { href: "/admin/nachricht", label: "Nachricht an alle", icon: Mails, exact: false },
   { href: "/admin/umfragen", label: "Umfragen", icon: ClipboardList, exact: false },
   { href: "/admin/mails", label: "Mail-Protokoll", icon: Send, exact: false },
   {

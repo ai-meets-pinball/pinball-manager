@@ -34,7 +34,10 @@ export function FaultList({
   machineId,
   schreibbar = true,
   leer = "Keine Fehler erfasst.",
+  hervorgehoben,
 }: {
+  /** id des Fehlers, auf den ein Link aus der Übersicht gezielt hat. */
+  hervorgehoben?: string;
   faults: Fault[];
   machineId: string;
   /** false = nur Lesen: keine Bearbeiten-/Lösch-/Reparatur-Aktionen. */
@@ -47,6 +50,8 @@ export function FaultList({
       {faults.map((fault) => (
         <ListRow
           key={fault.id}
+          id={`fehler-${fault.id}`}
+          hervorgehoben={fault.id === hervorgehoben}
           titleWrap
           title={fault.beschreibung}
           subtitle={`${fault.datum.toLocaleDateString("de-DE")}${

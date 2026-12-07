@@ -91,10 +91,12 @@ export default async function MachineDetailPage({
     bereich?: string;
     ansicht?: string;
     q?: string;
+    /** Der Fehler, den ein Link aus der Übersicht meint — wird hervorgehoben. */
+    fehler?: string;
   }>;
 }) {
   const { id } = await params;
-  const { faultStatus, bereich, ansicht, q } = await searchParams;
+  const { faultStatus, bereich, ansicht, q, fehler: gemeinterFehler } = await searchParams;
   // Tipps-Ansicht (karten | liste): URL gewinnt, sonst Cookie, sonst Karten —
   // dasselbe klebrige Muster wie die Nutzerliste im Admin.
   const tippsAnsicht = klebrig(
@@ -617,6 +619,7 @@ export default async function MachineDetailPage({
             faults={machineFaults}
             machineId={machine.id}
             schreibbar={darf.bearbeiten}
+            hervorgehoben={gemeinterFehler}
             leer={
               fehlerSuche
                 ? `Kein Fehler passt zu „${fehlerSuche}“.`

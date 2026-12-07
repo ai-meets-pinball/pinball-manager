@@ -673,6 +673,10 @@ export const ADMIN_HILFE: HilfeSektion[] = [
         titel: "Einladungs-Rundmail: Text in der App, mehrere auf einmal",
         text: "Administration → »Einladungs-Rundmail«: Dort pflegst du den Einladungstext (Betreff und Einleitungstext der Vorlage »Einladung zur Plattform« — Klartext mit Absätzen; Web-Adressen werden automatisch anklickbar; der Knopf »Konto erstellen« mit dem persönlichen Link und der Gültigkeitshinweis kommen automatisch darunter), siehst eine Vorschau genau so, wie die Mail ankommt, schickst dir eine Testmail — und trägst dann die Adressen ein, eine je Zeile (auch Komma oder Semikolon). Jede Person bekommt ihren eigenen Link; das Ergebnis nennt je Adresse, ob verschickt, übersprungen (Konto vorhanden) oder gespeichert ohne Versand. Alles landet im Protokoll unter »Mails«, offene Einladungen stehen auf der Administrations-Seite.",
       },
+      {
+        titel: "Nachricht an alle Nutzer",
+        text: "Administration → »Nachricht an alle«: eine Mail an alle Konten mit bestätigter Adresse, z. B. »das ist neu«. Alle sind vorausgewählt und lassen sich abwählen. Betreff und Text eintragen (Klartext mit Absätzen; Web-Adressen werden anklickbar; {{vorname}} wird je Person eingesetzt), Vorschau prüfen, »Testmail an mich« — dann »Verschicken …« mit Rückfrage. Jede Person bekommt die Mail einzeln; das Ergebnis nennt je Person, ob verschickt. Der Text wird nicht gespeichert, das Protokoll unter »Mails« ist der Beleg.",
+      },
     ],
   },
   {
@@ -701,6 +705,10 @@ export const ADMIN_HILFE: HilfeSektion[] = [
       {
         titel: "Präsentation",
         text: "Im Reiter »Auswertung« öffnet »Präsentation ↗« eine eigene Seite zum Zeigen vor der Gruppe — ohne Navigation, große Schrift. Sie ist anonym: nur Zählungen, die Kernaussagen, Themen aus den Freitexten und vorgeschlagene Maßnahmen; keine Namen (auch nicht an Fragen »mit Namen«) und keine wörtlichen Zitate. Die Zusammenfassung wird außerhalb der App geschrieben (npm run umfrage:zusammenfassung); bis dahin zeigt die Seite nur die Zahlen.",
+      },
+      {
+        titel: "Ergebnisse veröffentlichen",
+        text: "Die öffentliche Seite /ergebnisse zeigt die zuletzt veröffentlichte Umfrage für alle, ohne Anmeldung — dieselben anonymen Zahlen und Themen wie die Präsentation, dazu je Maßnahme, was daraus geworden ist (erledigt / läuft / offen mit einem Satz dazu), und die Liste der Modelle mit Handbuch-Fakten. Öffentlich wird eine Umfrage erst, wenn ihre Zusammenfassung ein Datum »veroeffentlicht« trägt (npm run umfrage:zusammenfassung); ohne das Datum gibt es die Seite nicht. Fragen »mit Namen« zeigen öffentlich nur die Zahl der Antworten, keine Aufschlüsselung. Zurückziehen: die Zusammenfassung ohne das Datum neu schreiben. Beides wirkt nach spätestens fünf Minuten.",
       },
       {
         titel: "Nachricht an Teilnehmende",
@@ -941,7 +949,7 @@ export const EINSTIEG: (HilfeSektion & { zielgruppe?: Zielgruppe })[] = [
     schritte: [
       {
         titel: "Deine private Sammlung",
-        text: "Ohne Club-Zuordnung gehört jede Maschine nur dir und ist nur für dich sichtbar. Die Übersicht ist dein Cockpit: nicht spielbereite Geräte, offene Fehler, fällige Wartung.",
+        text: "Ohne Club-Zuordnung gehört jede Maschine nur dir und ist nur für dich sichtbar. Die Übersicht ist dein Cockpit: nicht spielbereite Geräte, offene Fehler, fällige Wartung. Ein Klick auf einen offenen Fehler öffnet ihn direkt an der Maschine; »Liste drucken« gibt alle offenen Fehler je Gerät als Blatt zum Ausdrucken oder als PDF aus — für Mitglieder ohne Konto.",
       },
       {
         titel: "Fehler am Gerät — auch für Besuch",

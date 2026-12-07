@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auswerten, feedbackSchluessel, nachrichtGruppen, ohneNamen, type TeilnahmeZeile } from "@/lib/umfrage-auswertung";
+import { auswerten, feedbackSchluessel, fuerVeroeffentlichung, nachrichtGruppen, ohneNamen, type TeilnahmeZeile } from "@/lib/umfrage-auswertung";
 import type { AntwortWert, Einstellungen, Frage } from "@/lib/umfrage";
 
 const frage = (id: string, position: number, einstellungen: Einstellungen, mitNamen = false): Frage => ({
@@ -213,6 +213,26 @@ describe("ohneNamen — was die Präsentation zeigen darf", () => {
     if (e.typ !== "einzel") throw new Error();
     expect(e.je.map((o) => o.anzahl)).toEqual([0, 1, 1]);
     expect(anonym.teilnahme).toEqual({ eingeladen: 3, begonnen: 2, fertig: 1 });
+  });
+});
+
+describe("fuerVeroeffentlichung — was öffentlich stehen darf", () => {
+  const anonym = ohneNamen(r);
+  const fragenMitNamen = anonym.fragen.map((e) => ({ id: e.frageId, mitNamen: e.frageId === "f2" }));
+  const oeffentlich = fuerVeroeffentlichung(anonym, fragenMitNamen);
+
+  it("eine Frage „mit Namen“ verliert ihre Aufschlüsselung, die Zahl der Antworten bleibt", () => {
+    const e = oeffentlich.fragen.find((f) => f.frageId === "f2")!;
+    expect(e).toEqual({ typ: "verdeckt", frageId: "f2", antworten: 2 });
+  });
+
+  it("alle anderen Fragen und die Teilnahme bleiben unverändert", () => {
+    expect(oeffentlich.fragen.filter((f) => f.frageId !== "f2")).toEqual(anonym.fragen.filter((f) => f.frageId !== "f2"));
+    expect(oeffentlich.teilnahme).toEqual(anonym.teilnahme);
+  });
+
+  it("ohne Fragen „mit Namen“ ändert sich nichts", () => {
+    expect(fuerVeroeffentlichung(anonym, fragenMitNamen.map((f) => ({ ...f, mitNamen: false })))).toEqual(anonym);
   });
 });
 

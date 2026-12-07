@@ -28,6 +28,7 @@ import {
 } from "@/lib/umfrage";
 import { feedbackSchluessel, type FreitextEintrag } from "@/lib/umfrage-auswertung";
 import { fragenAusVorlage, VORLAGEN } from "@/lib/umfrage-vorlagen";
+import { nachrichtSchema } from "@/lib/validators";
 import { APP_VERSION } from "@/lib/version";
 
 /*
@@ -412,11 +413,6 @@ export async function umfrageTestmail(umfrageId: string, art: "einladung" | "eri
   }
   return { message: `Testmail an ${me.email} verschickt.` };
 }
-
-const nachrichtSchema = z.object({
-  betreff: z.string().trim().min(1, "Bitte einen Betreff eintragen.").max(300),
-  text: z.string().trim().min(1, "Bitte einen Text eintragen.").max(20_000),
-});
 
 /** Nachricht an Teilnehmende (Einladung zum Stammtisch, Danke …): nur an
     Personen, die in DIESER Umfrage echt teilgenommen (angefangen) haben —

@@ -8,7 +8,6 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { FormFeedback } from "@/components/ui/form-feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import type { FormState } from "@/db/actions/form-state";
-import { nachrichtSenden, nachrichtTestmail } from "@/db/actions/umfragen";
 import { renderUmfrageNachricht } from "@/lib/email-templates";
 
 /*
@@ -18,6 +17,9 @@ import { renderUmfrageNachricht } from "@/lib/email-templates";
   sind alle vorausgewählt und lassen sich abwählen (wer z. B. schon anders
   eingeladen ist). Der Text wird nicht gespeichert — das Mail-Protokoll ist der
   Beleg. Versand nur per Knopf mit Rückfrage.
+
+  Derselbe Block dient „Nachricht an alle" (/admin/nachricht): an wen
+  verschickt werden DARF, prüft die Action, die als `senden` hereinkommt.
 */
 
 type Person = { id: string; name: string; email: string };
@@ -48,13 +50,15 @@ export function GruppenWahl({ optionen, aktuell }: { optionen: { wert: string; l
 
 export function NachrichtBlock({
   titel,
-  umfrageId,
+  senden,
+  testmail,
   personen,
   betreffStandard = "",
   textStandard = "",
 }: {
   titel: string;
-  umfrageId: string;
+  senden: (userIds: string[], betreff: string, text: string) => Promise<FormState>;
+  testmail: (betreff: string, text: string) => Promise<FormState>;
   personen: Person[];
   betreffStandard?: string;
   textStandard?: string;
@@ -141,13 +145,13 @@ export function NachrichtBlock({
                 type="button"
                 className={buttonStyles({ variant: "secondary", size: "sm" })}
                 disabled={testLaeuft || !betreff.trim() || !text.trim()}
-                onClick={() => startTest(async () => setTest(await nachrichtTestmail(betreff, text)))}
+                onClick={() => startTest(async () => setTest(await testmail(betreff, text)))}
               >
                 <Mail size={14} /> Testmail an mich
               </button>
               <Ergebnis state={test} />
             </span>
-            <form action={() => start(async () => setState(await nachrichtSenden(umfrageId, [...gewaehlt], betreff, text)))}>
+            <form action={() => start(async () => setState(await senden([...gewaehlt], betreff, text)))}>
               <ConfirmButton
                 className={buttonStyles({ size: "sm" })}
                 disabled={!bereit}

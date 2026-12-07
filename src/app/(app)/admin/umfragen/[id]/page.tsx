@@ -6,6 +6,7 @@ import { STATUS_TON, UmfrageAuswertung } from "@/components/umfrage-auswertung";
 import { FragenListe, UmfrageAktionen, UmfrageTexte } from "@/components/umfrage-editor";
 import { ErinnernKnopf, NutzerAuswahl, TestmailKnopf } from "@/components/umfrage-einladen";
 import { GruppenWahl, NachrichtBlock } from "@/components/umfrage-nachricht";
+import { nachrichtSenden, nachrichtTestmail } from "@/db/actions/umfragen";
 import { ladeAntwortZeilen, ladeAuswertung, ladeEinladbareNutzer, ladeTeilnahmen, ladeUmfrage } from "@/db/queries/umfragen";
 import { renderUmfrageMail } from "@/lib/email";
 import { datumDE, datumISO } from "@/lib/format";
@@ -208,6 +209,7 @@ async function NachrichtReiter({
   const wahl = optionen.find((o) => o.wert === gruppe) ?? letzte;
   const g = nachrichtGruppen(wahl.frage, echte, await ladeAntwortZeilen(echte.map((t) => t.id)), wahl.schluessel);
   const person = (t: (typeof echte)[number]) => ({ id: t.userId, name: t.name, email: t.email });
+  const senden = nachrichtSenden.bind(null, umfrageId);
   return (
     <div className="space-y-5">
       <p className="text-sm text-[var(--color-muted)]">
@@ -216,12 +218,13 @@ async function NachrichtReiter({
       </p>
       <GruppenWahl optionen={optionen.map(({ wert, label }) => ({ wert, label }))} aktuell={wahl.wert} />
       <Card key={`${wahl.wert}-treffer`}>
-        <NachrichtBlock titel={`„${wahl.kurz}“`} umfrageId={umfrageId} personen={g.treffer.map(person)} />
+        <NachrichtBlock titel={`„${wahl.kurz}“`} senden={senden} testmail={nachrichtTestmail} personen={g.treffer.map(person)} />
       </Card>
       <Card key={`${wahl.wert}-andere`}>
         <NachrichtBlock
           titel="Alle anderen Teilnehmenden"
-          umfrageId={umfrageId}
+          senden={senden}
+          testmail={nachrichtTestmail}
           personen={g.andere.map(person)}
           betreffStandard={DANKE_BETREFF}
           textStandard={DANKE_TEXT}

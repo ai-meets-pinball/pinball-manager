@@ -38,6 +38,32 @@ zweite Fassungen nicht. Weg: in der App, Modellseite → „Handbuch auswerten" 
 (Twilight Zone); die Schätzung je Dokument steht in `_katalog.csv`
 (`kosten_schaetzung`).
 
+**Stand Katalog 2026-12-06:** 92 erledigt (5.968 Seiten, $56,27 echt gegen
+$46,75 geschätzt, also etwa 20 % darüber), 315 offen plus 11 über 50 MB, 2
+Fehler (Bally BMX, Paragon 35 S.). Grenze in `_lauf-grenze.json` steht bei $60
+und ist mit $56,97 fast erreicht.
+
+**Wo die Kosten entstehen** (Token-Zählung 2026-12-06, kostenlose
+Zähl-Schnittstelle, acht schon umgewandelte Handbücher, `claude-sonnet-5`):
+
+| Art | Eingabe heute | nur Textebene | Eingabe-Anteil an den echten Kosten |
+|---|---|---|---|
+| Text-PDF (D&D, Transformers, King Kong, LOTR) | 2.760–3.140 Tokens/Seite | 1.360–1.890 Tokens/Seite | 50–64 % |
+| Scan (Frontier, Hotdoggin', Medieval Madness, Twilight Zone) | 1.560–1.600 Tokens/Seite | entfällt | 37–60 % |
+
+- *Text-PDFs:* Claude bekommt Text UND Seitenbild. Nur die Textebene zu
+  schicken (Weg der lokalen Modelle, `preparePdfForLocalModel` + `textPakete`)
+  spart 40–50 % der Eingabe, etwa $0,0027 je Seite, also 24–32 % der
+  Gesamtkosten — für die 78 offenen Text-PDFs (10.094 Seiten) rund $27.
+  NICHT gemessen: ob die Tabellen ohne Seitenbild gleich gut herauskommen und
+  ob mehr Pakete (LOTR 9 statt 2) mehr Ausgabe erzeugen. Das bräuchte einen
+  bezahlten Vergleichslauf gegen die E2E-DB.
+- *OCR vorab für Scans* (Frage zu baidu/Unlimited-OCR): die Eingabe aller
+  offenen Scans (16.413 Seiten) kostet zusammen rund $52 — das ist die
+  Obergrenze jeder Ersparnis, denn auch OCR-Text kostet Tokens. Das Werkzeug
+  braucht eine NVIDIA-GPU, und Tabellen/Matrizen gingen durch einen
+  Zwischenschritt, dessen Fehler Claude nicht mehr sieht. Nicht verfolgt.
+
 | Charge | Was | Dokumente | Seiten | ≈ Kosten |
 |---|---|---|---|---|
 | **1a** | **Erster Lauf** — Modelle mit Maschinen in der App, die meisten Besitzer zuerst | 96 | 6.587 | **$44** |
@@ -115,6 +141,61 @@ Nicht in 1a:
   Hintergrund der Kalibrierung: E2E-Probe des Skripts (2026-11-22, $0,39) —
   Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
   Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
+
+## Umgesetzt 12/2026 (Stand 2026-12-07)
+
+- **Umfrage-Ergebnisse öffentlich, Nachricht an alle Nutzer** (Frank, 2.07 —
+  die Seite /ergebnisse gibt es erst, wenn die Zusammenfassung mit Datum auf
+  Production geschrieben ist).
+  - *Öffentliche Seite `/ergebnisse`:* zeigt die zuletzt veröffentlichte
+    Umfrage ohne Anmeldung — dieselbe Komponente wie die Präsentation
+    (`components/umfrage-ergebnisse.tsx`): Zählungen je Frage (`ohneNamen`),
+    Kernaussagen, Themen, Maßnahmen; keine Namen, keine Zitate. Darunter,
+    immer aktuell, die Modelle mit öffentlichen Handbuch-Fakten je Generation
+    (`getOeffentlicheHandbuchModelle`, `lib/handbuch-uebersicht.ts`).
+  - *Öffentlich erst mit Datum:* die Zusammenfassung trägt jetzt freiwillig
+    `veroeffentlicht` (Datum) und je Maßnahme `stand` (erledigt / laeuft /
+    offen) samt `kommentar`. Regel `juengsteVeroeffentlichte`
+    (`lib/umfrage-zusammenfassung.ts`); ohne Datum antwortet die Seite mit 404.
+    Keine Migration — es bleibt die Spalte `umfragen.zusammenfassung`.
+    Zurückziehen = Zusammenfassung ohne das Datum neu schreiben.
+  - *Datenschutz:* der Absatz „Umfragen" sagte „Die Auswertung sieht nur der
+    Betreiber". Neu: einzelne Antworten sieht nur der Betreiber;
+    zusammengefasste Ergebnisse ohne Namen und Zitate können veröffentlicht
+    werden. Franks Entscheidung (2026-12-07): volle anonyme Ergebnisse.
+  - *Nachricht an alle* (`/admin/nachricht`, Super-Admin): Mail an alle Konten
+    mit bestätigter Adresse, derselbe Block wie die Nachricht an
+    Umfrage-Teilnehmende (`NachrichtBlock` bekommt `senden`/`testmail` statt
+    der Umfrage-id); Kategorie `nutzer_nachricht` im Mail-Protokoll.
+  - *Drei Punkte aus der Umfrage umgesetzt* (Frank: „können wir eigentlich
+    machen"): (1) Fehler in der Übersicht verlinkt direkt auf den Fehler —
+    `?bereich=fehler&fehler=<id>#fehler-<id>`, die Zeile ist umrahmt
+    (`ListRow` mit `id`/`hervorgehoben`; per Parameter statt `:target`, weil
+    der Next-Router `:target` nicht auslöst). (2) Fehlertext-Umbruch am Handy:
+    die Textzone einer umbrechenden `ListRow` verlangt 12rem
+    (`flex-[1_1_12rem]`), Badges und Knöpfe rutschen darunter. (3) „Liste
+    drucken" in der Übersicht → `/dashboard/fehler-liste?bereich=…`: offene
+    Fehler je Gerät (`lib/fehler-liste.ts`), Druckdialog bzw. PDF. Kein
+    CSV-Export.
+  - *Öffentlich ohne Aufschlüsselung der Fragen „mit Namen":* Regel
+    `fuerVeroeffentlichung` (`lib/umfrage-auswertung.ts`) — Beitrag,
+    Selbst-Betrieb und Stammtisch zeigen öffentlich nur die Zahl der
+    Antworten; wer dort antwortete, wusste, dass der Betreiber den Namen
+    sieht, und bei 7–10 Antworten verrät eine Einer-Zählung die Person. Die
+    Präsentation (Super-Admin) zeigt sie weiter.
+  - *Geprüft:* tsc, eslint, 591 Unit-Tests, E2E-Suite 2026-12-07: 140 von 141
+    im vollen Lauf; der eine Rote war ein falscher Beleg im neuen Test (ohne
+    Resend-Schlüssel schreibt `sendeMail` kein Protokoll) — berichtigt, die
+    Datei danach 2/2 grün.
+  - *`/ergebnisse` wird höchstens alle fünf Minuten neu gebaut*
+    (`revalidate = 300`): ohne das bäckt der Build die Seite fest — auch als
+    404, wenn beim Build noch nichts veröffentlicht war (die E2E-Suite sieht
+    das nicht, sie läuft im Dev-Modus; aufgefallen im Build-Protokoll).
+    Veröffentlichen und Zurückziehen wirken also nach bis zu fünf Minuten.
+  - *Reihenfolge beim Ausrollen:* erst deployen, dann die Zusammenfassung mit
+    Datum schreiben (`npm run umfrage:zusammenfassung -- <id> <datei> --apply`)
+    — vorher gibt es `/ergebnisse` nicht. Stand der Zahlen am 2026-12-07:
+    Handbuch-Fakten zu 192 Modellen (21.11.: 12, 29.11.: 100).
 
 ## Umgesetzt 11/2026 (Stand 2026-11-30)
 

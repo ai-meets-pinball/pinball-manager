@@ -1,6 +1,8 @@
 /*
   Schreibt die anonyme Zusammenfassung einer Umfrage (Kernaussagen, Themen,
   Maßnahmen) in umfragen.zusammenfassung — die Präsentation zeigt sie an.
+  Trägt sie ein Datum `veroeffentlicht`, steht die Umfrage öffentlich unter
+  /ergebnisse.
 
     npm run umfrage:zusammenfassung -- <umfrageId> <datei.json>          # Vorschau (schreibt nichts)
     npm run umfrage:zusammenfassung -- <umfrageId> <datei.json> --apply  # schreiben
@@ -46,6 +48,11 @@ try {
   console.log(`Umfrage: ${u.titel}${u.vorher ? " (hat schon eine Zusammenfassung — wird ersetzt)" : ""}`);
   console.log(
     `Stand ${z.stand}: ${z.kernaussagen.length} Kernaussagen, ${z.themen.length} Themen, ${z.massnahmen.length} Maßnahmen`,
+  );
+  console.log(
+    z.veroeffentlicht
+      ? `ÖFFENTLICH unter /ergebnisse (veroeffentlicht ${z.veroeffentlicht})`
+      : "Nicht öffentlich (kein Datum „veroeffentlicht“) — nur Präsentation.",
   );
   if (!APPLY) {
     console.log("Vorschau — nichts geschrieben. Mit --apply schreiben.");

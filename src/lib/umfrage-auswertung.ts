@@ -222,10 +222,10 @@ export type AnonymeAuswertung = {
   teilnahme: { eingeladen: number; begonnen: number; fertig: number };
 };
 
-/** Was die Präsentation zeigen darf: nur Zählungen. Namen (auch an Fragen
-    „mit Namen") und Freitexte fallen weg — die Präsentation wird vor der
-    Gruppe gezeigt, die Datenschutzerklärung verspricht die Auswertung nur dem
-    Betreiber. */
+/** Was Präsentation und öffentliche Seite (/ergebnisse) zeigen dürfen: nur
+    Zählungen. Namen (auch an Fragen „mit Namen") und Freitexte fallen weg —
+    die Datenschutzerklärung erlaubt, zusammengefasste Ergebnisse ohne Namen
+    und Zitate zu veröffentlichen; einzelne Antworten sieht nur der Betreiber. */
 export function ohneNamen(a: Auswertung): AnonymeAuswertung {
   return {
     fragen: a.fragen.map((e) => {
@@ -237,6 +237,27 @@ export function ohneNamen(a: Auswertung): AnonymeAuswertung {
       begonnen: a.teilnahme.filter((t) => t.status !== "offen").length,
       fertig: a.teilnahme.filter((t) => t.status === "fertig").length,
     },
+  };
+}
+
+export type OeffentlicheAuswertung = {
+  fragen: (FrageErgebnis | { typ: "verdeckt"; frageId: string; antworten: number | null })[];
+  teilnahme: AnonymeAuswertung["teilnahme"];
+};
+
+/** Was die ÖFFENTLICHE Seite (/ergebnisse) zeigen darf: wie ohneNamen, aber
+    Fragen „mit Namen" ohne Aufschlüsselung je Antwort. Wer dort geantwortet
+    hat, tat es im Wissen, dass der Betreiber den Namen sieht (Beitrag,
+    Interesse) — in einer kleinen Runde verrät eine Einer-Zählung die Person.
+    Es bleibt die Zahl der Antworten; die Aussage dazu steht in der
+    Zusammenfassung. */
+export function fuerVeroeffentlichung(a: AnonymeAuswertung, fragen: Pick<Frage, "id" | "mitNamen">[]): OeffentlicheAuswertung {
+  const mitNamen = new Set(fragen.filter((f) => f.mitNamen).map((f) => f.id));
+  return {
+    fragen: a.fragen.map((e) =>
+      mitNamen.has(e.frageId) ? { typ: "verdeckt", frageId: e.frageId, antworten: "antworten" in e ? e.antworten : null } : e,
+    ),
+    teilnahme: a.teilnahme,
   };
 }
 
