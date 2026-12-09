@@ -119,7 +119,9 @@ test.describe("Fehler erfassen", () => {
     await page.goto("/admin/fotos");
     await expect(page.getByText(new URL(alt.url as string).pathname.slice(1))).toBeVisible();
     await page.getByRole("button", { name: /Kleine Fassungen erzeugen/ }).click();
-    await expect(page.getByRole("status")).toContainText("1 nachgetragen, 1 ohne Fassung", { timeout: 90_000 });
+    // Filter statt nacktem getByRole: seit Next 16.5 trägt auch die Dev-Anzeige
+    // („Rendering…") role="status" — ohne Filter trifft der Locator zwei Elemente.
+    await expect(page.getByRole("status").filter({ hasText: "nachgetragen" })).toContainText("1 nachgetragen, 1 ohne Fassung", { timeout: 90_000 });
     const [unberuehrt] = await sql`SELECT klein_url, mittel_url FROM fault_images WHERE id = ${winzig.id}`;
     expect([unberuehrt.klein_url, unberuehrt.mittel_url]).toEqual([null, null]);
 

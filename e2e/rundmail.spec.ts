@@ -50,7 +50,7 @@ test.describe("Einladungs-Rundmail", () => {
     await page.getByRole("button", { name: "Ja, verschicken" }).click();
 
     // Ergebnis je Adresse: ohne Mail-Key gespeichert, aber nicht verschickt.
-    const ergebnis = page.getByRole("status");
+    const ergebnis = page.getByRole("status").filter({ hasText: "Einladung gespeichert" });
     await expect(ergebnis).toContainText(`${ADRESSEN[0]} — Einladung gespeichert, Versand fehlgeschlagen`);
     await expect(ergebnis).toContainText(`${ADRESSEN[1]} — Einladung gespeichert, Versand fehlgeschlagen`);
     await expect(ergebnis).toContainText("kein-at — ungültige Adresse");

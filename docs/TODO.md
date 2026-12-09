@@ -142,6 +142,28 @@ Nicht in 1a:
   Fireball (10 S.) $0,13 statt $0,06, Gorgar (12 S.) $0,26 statt $0,07; kleine
   Operator-Handbücher sind fast nur Tabellen, die Ausgabe-Tokens dominieren.
 
+## Umgesetzt 12/2026 (Stand 2026-12-09)
+
+- **Sicherheits-Updates der Abhängigkeiten** (claudmin-Bericht 2026-12-09, 2.08).
+  - *Angehoben:* next + eslint-config-next 16.3.5 → 16.5.1, zod 4.4.3 → 4.6.7,
+    vitest 4.1.10 → 4.1.12, @vercel/blob 2.8.2 → 2.9.0, better-auth 1.6.23 →
+    1.6.35; dazu `npm audit fix` für mittelbare Pakete. `npm audit`: 30 → 11.
+  - *better-auth bleibt bewusst auf 1.6 (`~1.6.23`):* 1.7 verlangt eine neue
+    Spalte `account.issuer` samt Nachtrag der Bestandszeilen — also eine
+    Migration auf Production (Plan, E2E-Probe, go). Die als kritisch/hoch
+    gemeldeten Lücken betreffen OAuth-Anmeldung, OAuth-Proxy und Geräte-Login;
+    die App nutzt nur E-Mail + Passwort. Die Tilde verhindert, dass ein
+    `npm audit fix` still auf 1.7 springt (ist beim ersten Versuch passiert).
+  - *Bleibt offen in `npm audit`:* esbuild unter drizzle-kit (nur
+    Entwicklung), zod 4.1.11 fest verdrahtet unter @vercel/cli-config (liest
+    nur lokale Konfiguration), better-auth siehe oben.
+  - *Neu:* `.nvmrc` (24, wie Vercel) und `.npmrc` mit `min-release-age=1`.
+    `ignore-scripts` nicht gesetzt — npm 11 führt Installations-Skripte ohne
+    Freigabe ohnehin nicht aus.
+  - *Falle Next 16.5:* die Dev-Anzeige („Rendering…") trägt `role="status"`;
+    `getByRole("status")` ohne Filter trifft in der E2E-Suite zwei Elemente
+    (zwei Tests angepasst). `next dev` schreibt außerdem eine `AGENTS.md`.
+
 ## Umgesetzt 12/2026 (Stand 2026-12-07)
 
 - **Umfrage-Ergebnisse öffentlich, Nachricht an alle Nutzer** (Frank, 2.07 —
