@@ -147,16 +147,19 @@ Nicht in 1a:
 - **Sicherheits-Updates der Abhängigkeiten** (claudmin-Bericht 2026-12-09, 2.08).
   - *Angehoben:* next + eslint-config-next 16.3.5 → 16.5.1, zod 4.4.3 → 4.6.7,
     vitest 4.1.10 → 4.1.12, @vercel/blob 2.8.2 → 2.9.0, better-auth 1.6.23 →
-    1.6.35; dazu `npm audit fix` für mittelbare Pakete. `npm audit`: 30 → 11.
-  - *better-auth bleibt bewusst auf 1.6 (`~1.6.23`):* 1.7 verlangt eine neue
-    Spalte `account.issuer` samt Nachtrag der Bestandszeilen — also eine
-    Migration auf Production (Plan, E2E-Probe, go). Die als kritisch/hoch
-    gemeldeten Lücken betreffen OAuth-Anmeldung, OAuth-Proxy und Geräte-Login;
-    die App nutzt nur E-Mail + Passwort. Die Tilde verhindert, dass ein
-    `npm audit fix` still auf 1.7 springt (ist beim ersten Versuch passiert).
-  - *Bleibt offen in `npm audit`:* esbuild unter drizzle-kit (nur
+    1.6.35 (2.08); dazu `npm audit fix` für mittelbare Pakete. `npm audit`: 30 → 11,
+    mit better-auth 1.7 → 8.
+  - *better-auth 1.6.35 → 1.7.30 (2.09):* ohne Schema-Änderung. Die Spalte
+    `account.issuer` gab es nur in 1.7.0–1.7.2; seit 1.7.3 ist das
+    account-Schema wieder das von 1.6 (Upgrade-Guide). Geprüft: der
+    1.7-Generator liefert dieselben Tabellen und Spalten wie
+    `src/db/auth-schema.ts`; auf Production keine doppelten
+    `(provider_id, account_id)` (25 Konten, alle `credential`); E2E 141 grün.
+    2.08 hielt 1.6 noch mit `~1.6.23` fest — die Annahme „1.7 braucht eine
+    Migration" stammte aus den Release-Notes von 1.7.0 und war überholt.
+  - *Bleibt offen in `npm audit` (8):* esbuild unter drizzle-kit (nur
     Entwicklung), zod 4.1.11 fest verdrahtet unter @vercel/cli-config (liest
-    nur lokale Konfiguration), better-auth siehe oben.
+    nur lokale Konfiguration).
   - *Neu:* `.nvmrc` (24, wie Vercel) und `.npmrc` mit `min-release-age=1`.
     `ignore-scripts` nicht gesetzt — npm 11 führt Installations-Skripte ohne
     Freigabe ohnehin nicht aus.
