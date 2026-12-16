@@ -53,7 +53,10 @@ export function parseKatalog(text: string): Katalog {
 }
 
 export function serialisiereKatalog(k: Katalog): string {
-  const zeile = (z: KatalogZeile) => k.spalten.map((s) => (z[s] ?? "").replaceAll(";", ",")).join(";");
+  // Beides kann in einer Fehlermeldung stehen (die der KI-Schnittstelle ist JSON)
+  // und würde die Datei für parseKatalog unlesbar machen.
+  const zelle = (v: string) => v.replaceAll(";", ",").replaceAll('"', "'");
+  const zeile = (z: KatalogZeile) => k.spalten.map((s) => zelle(z[s] ?? "")).join(";");
   return [k.spalten.join(";"), ...k.zeilen.map(zeile)].join(k.zeilenende) + k.zeilenende;
 }
 

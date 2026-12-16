@@ -47,6 +47,14 @@ describe("parseKatalog / serialisiereKatalog", () => {
     expect(serialisiereKatalog(k)).toContain("Fehler: a, b");
   });
 
+  it("ersetzt Anführungszeichen beim Schreiben — eine API-Fehlermeldung ist JSON", () => {
+    const k = parseKatalog(`${KOPF}\na.pdf;Handbuch;m1;1a;offen;;0.07;\n`);
+    k.zeilen[0].umwandlung = 'Fehler: 400 {"type":"error"}';
+    const text = serialisiereKatalog(k);
+    expect(text).toContain("Fehler: 400 {'type':'error'}");
+    expect(() => parseKatalog(text)).not.toThrow();
+  });
+
   it("bricht bei Anführungszeichen ab", () => {
     expect(() => parseKatalog(`${KOPF}\n"a.pdf";Handbuch;m1;1a;offen;;0.07;\n`)).toThrow(/Anführungszeichen/);
   });
