@@ -161,13 +161,25 @@ Nicht in 1a:
     Entwicklung), zod 4.1.11 fest verdrahtet unter @vercel/cli-config (liest
     nur lokale Konfiguration).
   - *Neu:* `.nvmrc` (24, wie Vercel) und `.npmrc` mit `min-release-age=1`.
-    `ignore-scripts` nicht gesetzt — npm 11 führt Installations-Skripte ohne
-    Freigabe ohnehin nicht aus.
+    Seit 2.11 (2026-12-26) zusätzlich `ignore-scripts=true` — npm 11 führt
+    Installations-Skripte ohne Freigabe ohnehin nicht aus, die Zeile hält
+    claudmins Sicherheitsbericht still; `npm run …` läuft unverändert.
   - *Falle Next 16.5:* die Dev-Anzeige („Rendering…") trägt `role="status"`;
     `getByRole("status")` ohne Filter trifft in der E2E-Suite zwei Elemente
     (zwei Tests angepasst). `next dev` schreibt außerdem eine `AGENTS.md`.
 
-## Umgesetzt 12/2026 (Stand 2026-12-07)
+## Umgesetzt 12/2026 (Stand 2026-12-27)
+
+- **Teilnehmende sehen die Ergebnisse über ihren Link** (2.11). Nach dem Ende
+  einer Umfrage zeigt der persönliche Link `/u/<token>` statt „beendet" die
+  anonymen Ergebnisse — dieselben wie `/ergebnisse` (`ladeAnonymeErgebnisse`,
+  Regel `fuerVeroeffentlichung`), aber schon vor der Veröffentlichung, damit
+  die Teilnehmenden sie zuerst sehen und widersprechen können. Regel
+  `ergebnisseFuerTeilnahme` (`lib/umfrage.ts`): nur geschlossen, nur echte
+  Teilnahme (begonnen, kein Testlauf), nur mit Zusammenfassung.
+  - *Ablauf November-Umfrage:* Hinweis mit Link an die 11 Teilnehmenden,
+    Widerspruch bis 2027-01-02, Veröffentlichung 2027-01-03, danach Mail an
+    alle; KI-Beteiligung verschoben.
 
 - **Umfrage-Ergebnisse öffentlich, Nachricht an alle Nutzer** (Frank, 2.07 —
   die Seite /ergebnisse gibt es erst, wenn die Zusammenfassung mit Datum auf

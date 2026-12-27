@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bewertbareOptionen,
   effektiverStatus,
+  ergebnisseFuerTeilnahme,
   einladenSperre,
   endeSpeichern,
   einstellungenSchema,
@@ -176,6 +177,16 @@ describe("Status", () => {
     expect(teilnahmeOffen("entwurf", true)).toBe(true);
     expect(teilnahmeOffen("entwurf", false)).toBe(false);
     expect(teilnahmeOffen("geschlossen", true)).toBe(false);
+  });
+
+  it("ergebnisseFuerTeilnahme: nur wer mitgemacht hat, nur nach dem Ende, nur mit Zusammenfassung", () => {
+    const echt = { test: false, begonnen: true };
+    expect(ergebnisseFuerTeilnahme("geschlossen", echt, true)).toBe(true);
+    expect(ergebnisseFuerTeilnahme("geschlossen", echt, false)).toBe(false);
+    expect(ergebnisseFuerTeilnahme("laufend", echt, true)).toBe(false);
+    expect(ergebnisseFuerTeilnahme("entwurf", echt, true)).toBe(false);
+    expect(ergebnisseFuerTeilnahme("geschlossen", { test: false, begonnen: false }, true)).toBe(false);
+    expect(ergebnisseFuerTeilnahme("geschlossen", { test: true, begonnen: true }, true)).toBe(false);
   });
 });
 

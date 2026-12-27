@@ -265,6 +265,17 @@ export function teilnahmeOffen(status: UmfrageStatus, test: boolean): boolean {
   return status === "laufend" || (status === "entwurf" && test);
 }
 
+/** Sieht diese Teilnahme über ihren Link die anonymen Ergebnisse? Nur wer
+    mitgemacht hat, erst nach dem Ende und sobald es eine Zusammenfassung gibt —
+    auch vor der Veröffentlichung, damit die Teilnehmenden sie zuerst sehen. */
+export function ergebnisseFuerTeilnahme(
+  status: UmfrageStatus,
+  t: { test: boolean; begonnen: boolean },
+  hatZusammenfassung: boolean,
+): boolean {
+  return status === "geschlossen" && !t.test && t.begonnen && hatZusammenfassung;
+}
+
 export function fragenSperre(status: UmfrageStatus): string | null {
   if (status === "entwurf") return null;
   return status === "laufend" ? SPERR.laeuft : GESCHLOSSEN;

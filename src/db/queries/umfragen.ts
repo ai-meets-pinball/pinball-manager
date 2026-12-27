@@ -4,7 +4,7 @@ import { user } from "@/db/auth-schema";
 import { umfrageAntwortFeedback, umfrageAntworten, umfrageFragen, umfragen, umfrageTeilnahmen } from "@/db/schema";
 import { antwortWertSchema, einstellungenSchema, effektiverStatus, type AntwortWert, type Frage, type UmfrageStatus } from "@/lib/umfrage";
 import { auswerten, fuerVeroeffentlichung, ohneNamen, type AntwortZeile, type Auswertung, type TeilnahmeZeile } from "@/lib/umfrage-auswertung";
-import { juengsteVeroeffentlichte } from "@/lib/umfrage-zusammenfassung";
+import { juengsteVeroeffentlichte, parseZusammenfassung } from "@/lib/umfrage-zusammenfassung";
 
 /*
   Laden für Umfragen — Admin (Liste, Detail, Auswertung, Nutzerauswahl) und die
@@ -139,10 +139,16 @@ export async function ladeVeroeffentlichteUmfrage() {
   const treffer = juengsteVeroeffentlichte(kandidaten);
   if (!treffer) return null;
   const { id, titel } = treffer.umfrage;
+  return { titel, zusammenfassung: treffer.zusammenfassung, ...(await ladeAnonymeErgebnisse(id)) };
+}
+
+/** Die anonymen Zählungen einer Umfrage, so wie /ergebnisse sie zeigt — auch
+    für die Teilnehmenden über ihren Link, vor der Veröffentlichung. */
+export async function ladeAnonymeErgebnisse(id: string) {
   const fragen = await ladeFragen(id);
   const teilnahmen = await ladeTeilnahmen(id);
   const antworten = await ladeAntwortZeilen(teilnahmen.map((t) => t.id));
-  return { titel, fragen, zusammenfassung: treffer.zusammenfassung, anonym: fuerVeroeffentlichung(ohneNamen(auswerten(fragen, teilnahmen, antworten)), fragen) };
+  return { fragen, anonym: fuerVeroeffentlichung(ohneNamen(auswerten(fragen, teilnahmen, antworten)), fragen) };
 }
 
 /** Alles für die Teilnehmer-Seite — nur über den Token. */
@@ -153,6 +159,7 @@ export async function ladeTeilnahme(token: string) {
       umfrageId: umfrageTeilnahmen.umfrageId,
       test: umfrageTeilnahmen.test,
       fertigAm: umfrageTeilnahmen.fertigAm,
+      begonnenAm: umfrageTeilnahmen.begonnenAm,
       name: user.name,
       vorname: user.firstName,
     })
@@ -172,6 +179,8 @@ export async function ladeTeilnahme(token: string) {
     teilnahmeId: t.id,
     test: t.test,
     fertig: !!t.fertigAm,
+    begonnen: !!t.begonnenAm,
+    zusammenfassung: parseZusammenfassung(u.zusammenfassung),
     vorname: vornameVon(t.vorname, t.name),
   };
 }
