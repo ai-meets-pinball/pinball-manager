@@ -711,12 +711,16 @@ export const ADMIN_HILFE: HilfeSektion[] = [
         text: "Die öffentliche Seite /ergebnisse zeigt die zuletzt veröffentlichte Umfrage für alle, ohne Anmeldung — dieselben anonymen Zahlen und Themen wie die Präsentation, dazu je Maßnahme, was daraus geworden ist (erledigt / läuft / offen mit einem Satz dazu), und die Liste der Modelle mit Handbuch-Fakten. Öffentlich wird eine Umfrage erst, wenn ihre Zusammenfassung ein Datum »veroeffentlicht« trägt (npm run umfrage:zusammenfassung); ohne das Datum gibt es die Seite nicht. Fragen »mit Namen« zeigen öffentlich nur die Zahl der Antworten, keine Aufschlüsselung. Zurückziehen: die Zusammenfassung ohne das Datum neu schreiben. Beides wirkt nach spätestens fünf Minuten.",
       },
       {
+        titel: "Ergebnisse für die Teilnehmenden",
+        text: "Wer mitgemacht hat, sieht die Ergebnisse über seinen persönlichen Link, sobald die Umfrage zu Ende ist und eine Zusammenfassung trägt — auch schon vor der Veröffentlichung. Gezeigt wird genau das, was später unter /ergebnisse steht (ohne die Modell-Liste): anonyme Zahlen, Themen und je Maßnahme ihr Stand. So können die Teilnehmenden die Ergebnisse zuerst sehen und widersprechen, bevor sie öffentlich werden. Wer eingeladen war, aber nie angefangen hat, sieht über seinen Link nur »beendet«.",
+      },
+      {
         titel: "Nachricht an Teilnehmende",
         text: "Reiter »Nachricht«: wähle eine Antwort aus einer Frage »mit Namen« (z. B. Stammtisch → »ja, gerne«). Daraus werden zwei Gruppen — wer so geantwortet hat, und alle anderen, die mitgemacht haben. Jede Gruppe bekommt eigenen Betreff und Text ({{vorname}}, Web-Adressen werden anklickbar), alle sind vorausgewählt und lassen sich abwählen. Erst »Testmail an mich«, dann »Verschicken …« bestätigen. Wer nie geantwortet hat, bekommt nichts; der Text wird nicht gespeichert, der Beleg ist das Mail-Protokoll.",
       },
       {
         titel: "Ende, Schließen, wieder öffnen",
-        text: "Nach dem Ende (»Läuft bis einschließlich«) nehmen die Links keine Antworten mehr an; »Umfrage schließen« beendet sofort. Ein neues Ende in der Zukunft öffnet die Umfrage wieder. Löscht jemand sein Konto, verschwinden seine Antworten mit.",
+        text: "Nach dem Ende (»Läuft bis einschließlich«) nehmen die Links keine Antworten mehr an (sie zeigen dann die Ergebnisse, siehe oben); »Umfrage schließen« beendet sofort. Ein neues Ende in der Zukunft öffnet die Umfrage wieder. Löscht jemand sein Konto, verschwinden seine Antworten mit.",
       },
     ],
   },

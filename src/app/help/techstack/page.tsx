@@ -51,7 +51,7 @@ const sections: StackSection[] = [
     items: [
       {
         name: "Next.js",
-        version: "16.2.9",
+        version: "16.5.1",
         beschreibung:
           "Das React-Framework mit App Router. Seiten sind standardmäßig Server Components (laufen auf dem Server, holen Daten direkt aus der DB). Turbopack ist der Dev-/Build-Bundler. In Next 16 heißt die Edge-Datei nicht mehr middleware, sondern proxy.",
         imCode: "src/app/ (App Router), src/proxy.ts",
@@ -80,7 +80,7 @@ const sections: StackSection[] = [
     items: [
       {
         name: "Better Auth",
-        version: "1.6.23",
+        version: "1.7.30",
         beschreibung:
           "Authentifizierung als sichtbare TypeScript-Konfiguration (kein Fremd-Auth-Dienst). Verwaltet Sessions per Cookie; die Session wird in Server Components über die Better-Auth-API ausgelesen.",
         imCode: "src/lib/auth.ts, src/app/api/auth/[...all]/route.ts",
@@ -116,14 +116,14 @@ const sections: StackSection[] = [
       },
       {
         name: "Vercel Blob",
-        version: "@vercel/blob 2.8.2",
+        version: "@vercel/blob 2.9.0",
         beschreibung:
           "Datei-Speicher für Fotos, Logos und Dokumente. Uploads gehen DIREKT vom Browser in den Speicher (sonst greift Vercels 4,5-MB-Grenze pro Anfrage); /api/upload gibt dafür ein Token aus, das Typ und Größe je Zweck begrenzt. Beim Speichern prüft der Server die echten Bytes.",
         imCode: "src/lib/upload-zweck.ts (Regeln), src/app/api/upload, src/lib/storage.ts",
       },
       {
         name: "Zod",
-        version: "4.4.3",
+        version: "4.6.7",
         beschreibung:
           "Schema-Validierung. Formulardaten aus Server Actions werden vor dem Speichern gegen ein Zod-Schema geprüft, damit ungültige Eingaben nie die DB erreichen.",
         imCode: "src/lib/validators.ts, src/db/actions/*.ts",
@@ -145,7 +145,7 @@ const sections: StackSection[] = [
       },
       {
         name: "Lucide React",
-        version: "1.22.0",
+        version: "1.44.0",
         beschreibung:
           "Die Icon-Bibliothek (z. B. Wrench, Users). Icons sind React-Komponenten mit size-/className-Props.",
         imCode: "Importe in *.tsx (z. B. src/components/nav.tsx)",
