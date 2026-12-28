@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  CLAUDE_PDF_MAX_SEITEN,
   CLAUDE_TOKENS_JE_SEITE,
-  claudePdfMaxPages,
   ollamaModelle,
   resolveOllamaModell,
 } from "@/lib/ai/provider";
@@ -38,14 +38,10 @@ describe("ollamaModelle", () => {
   });
 });
 
-describe("claudePdfMaxPages", () => {
-  it("ein Haiku-Paket passt mit Prompt in den 200k-Kontext (LOTR: 100 Seiten waren 272k)", () => {
-    expect(claudePdfMaxPages("auto") * CLAUDE_TOKENS_JE_SEITE).toBeLessThan(200_000 - 20_000);
-  });
-
+describe("CLAUDE_PDF_MAX_SEITEN", () => {
   it("ein Sonnet-Paket passt in 1M und bleibt unter dem API-Limit von 600 Seiten", () => {
-    expect(claudePdfMaxPages("anthropic")).toBeLessThanOrEqual(600);
-    expect(claudePdfMaxPages("anthropic") * CLAUDE_TOKENS_JE_SEITE).toBeLessThan(1_000_000);
+    expect(CLAUDE_PDF_MAX_SEITEN).toBeLessThanOrEqual(600);
+    expect(CLAUDE_PDF_MAX_SEITEN * CLAUDE_TOKENS_JE_SEITE).toBeLessThan(1_000_000);
   });
 });
 

@@ -41,7 +41,7 @@ export function MaintenanceGuideImport({
   // Nur ein Anbieter ohne Key-Feld → kompakter Inline-Button; sonst (Auswahl
   // oder BYO-Feld) ein Block.
   const einzeln = providers.length === 1 ? providers[0] : null;
-  const brauchtKey = (einzeln === "anthropic" || einzeln === "auto") && !centralKey;
+  const brauchtKey = einzeln === "anthropic" && !centralKey;
   const kompakt = einzeln !== null && !brauchtKey;
 
   return (

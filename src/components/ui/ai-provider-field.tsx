@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cloud, Cpu, Zap } from "lucide-react";
+import { Cloud, Cpu } from "lucide-react";
 import { ApiKeyField } from "@/components/ui/api-key-field";
 import { InfoPopover } from "@/components/ui/info-popover";
 import type { AiProvider } from "@/lib/ai/provider";
@@ -28,11 +28,6 @@ const META: Record<
     label: "Lokal (MLX)",
     hint: "Läuft lokal über MLX — Daten bleiben auf dem Rechner. Text-Modell mit langem Kontext (ganzes Handbuch); gescannte Handbücher brauchen den OCR-Server.",
     icon: Cpu,
-  },
-  auto: {
-    label: "Claude günstig (Auto)",
-    hint: "Cloud, kostenoptimiert: erst das günstige Haiku, nur bei leerem Ergebnis automatisch Sonnet. Liest PDFs nativ; große Handbücher werden geteilt. Nutzt API-Schlüssel/Guthaben.",
-    icon: Zap,
   },
   anthropic: {
     label: "Claude genau (Sonnet)",
@@ -62,8 +57,7 @@ export function AiProviderField({
     providers[0] ?? "anthropic",
   );
   const mehrere = providers.length > 1;
-  // Alle Claude-Stufen (Sonnet & Auto/Haiku) laufen über den Anthropic-Key.
-  const braucheKey = (selected === "anthropic" || selected === "auto") && !centralKey;
+  const braucheKey = selected === "anthropic" && !centralKey;
 
   return (
     <div className="flex flex-col gap-2">

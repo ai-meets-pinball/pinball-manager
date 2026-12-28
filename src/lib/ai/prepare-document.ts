@@ -1,5 +1,5 @@
 import { AiError, type AiDokument } from "@/lib/ai/types";
-import { claudePdfMaxPages, type AiProvider } from "@/lib/ai/provider";
+import { CLAUDE_PDF_MAX_SEITEN, type AiProvider } from "@/lib/ai/provider";
 import { mlxOcr, mlxOcrConfigured } from "@/lib/ai/mlx";
 import {
   pdfPageCount,
@@ -69,18 +69,15 @@ export async function prepareDocument(opts: {
   if (provider === "ollama" || provider === "mlx") {
     return lokal(provider, buffer);
   }
-  return highDetail ? claudeBilder(buffer) : claudePdf(provider, buffer);
+  return highDetail ? claudeBilder(buffer) : claudePdf(buffer);
 }
 
 /* ── Claude: PDF nativ, in Pakete geschnitten ─────────────────────────────── */
 
-async function claudePdf(
-  provider: AiProvider,
-  buffer: Buffer,
-): Promise<Aufbereitung> {
+async function claudePdf(buffer: Buffer): Promise<Aufbereitung> {
   let split: Awaited<ReturnType<typeof splitPdfForClaude>>;
   try {
-    split = await splitPdfForClaude(buffer, claudePdfMaxPages(provider));
+    split = await splitPdfForClaude(buffer, CLAUDE_PDF_MAX_SEITEN);
   } catch (e) {
     throw new AiError(
       "sonstiges",

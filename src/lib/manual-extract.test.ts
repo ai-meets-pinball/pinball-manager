@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istLeer, mergeFactResults } from "@/lib/manual-extract";
+import { mergeFactResults } from "@/lib/manual-extract";
 import { bereiche } from "@/lib/ai/prepare-document";
 import { FACT_TYPES } from "@/lib/validators";
 
@@ -81,14 +81,10 @@ describe("mergeFactResults", () => {
   });
 
   it("ergibt aus lauter leeren Paketen ein leeres Ergebnis", () => {
-    expect(istLeer(mergeFactResults([ergebnis({}), ergebnis({})]))).toBe(true);
-    expect(istLeer(mergeFactResults([]))).toBe(true);
-  });
-
-  it("gilt als nicht leer, sobald irgendeine Tabelle eine Zeile hat", () => {
-    expect(istLeer(ergebnis({ rules: { columns: ["Adj/No"], rows: [["1"]] } }))).toBe(
-      false,
-    );
+    const zeilen = (r: ReturnType<typeof mergeFactResults>) =>
+      FACT_TYPES.flatMap((t) => r[t].rows);
+    expect(zeilen(mergeFactResults([ergebnis({}), ergebnis({})]))).toEqual([]);
+    expect(zeilen(mergeFactResults([]))).toEqual([]);
   });
 });
 

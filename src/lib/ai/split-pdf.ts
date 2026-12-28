@@ -1,8 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 
 /*
-  Claude liest PDFs nativ, aber je Request nur begrenzt: max. 100 Seiten
-  (200k-Kontext, Haiku) bzw. 600 (Sonnet), und 32 MB Request-Größe. Große
+  Claude liest PDFs nativ, aber je Request nur begrenzt: max. 600 Seiten
+  (Sonnet) und 32 MB Request-Größe. Große
   Handbücher teilen wir daher in Pakete — jedes ≤ maxPages Seiten UND ≤ ~22 MB
   roh (base64 bläht ~1,37× → unter 32 MB). Ergebnisse werden danach zusammengeführt.
 

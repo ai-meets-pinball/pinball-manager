@@ -11,16 +11,13 @@
   Component (page.tsx) billig importierbar ist.
 */
 
-// "anthropic" = Claude Sonnet (höchste Qualität, via ANTHROPIC_MODEL);
-// "auto"      = günstig zuerst (Haiku) und nur bei leerem Ergebnis auf Sonnet
-//               hochschalten — spart, wo Haiku reicht, bleibt aber zuverlässig;
+// "anthropic" = Claude Sonnet (via ANTHROPIC_MODEL). Eine günstige Haiku-Stufe
+//               gab es bis 2.13 — sie ließ Handbuch-Pakete leer (LOTR-Vergleich);
 // "ollama"    = lokales Modell über Ollama (wird von MLX abgelöst);
 // "mlx"       = lokales Modell über selbst gehostetes MLX (Text-Long-Context +
 //               separater OCR-Server für Scans). Alle Claude-Wege teilen Key & Code.
-export type AiProvider = "anthropic" | "auto" | "ollama" | "mlx";
+export type AiProvider = "anthropic" | "ollama" | "mlx";
 
-// Modell für die günstige Auto-Stufe bzw. den Sonnet-Fallback.
-export const HAIKU_MODEL = () => process.env.ANTHROPIC_HAIKU_MODEL || "claude-haiku-4-5";
 export const SONNET_MODEL = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
 
 /*
@@ -51,21 +48,13 @@ export function getAiProvider(): AiProvider {
   return "anthropic";
 }
 
-/** Claude-Modell-ID je Anbieter. "auto" startet mit dem günstigen Haiku (der
-    Fallback auf Sonnet steckt in der Extraktion), "anthropic" = Sonnet. */
-export function anthropicModelFor(provider: AiProvider): string {
-  return provider === "auto" ? HAIKU_MODEL() : SONNET_MODEL();
-}
-
-/** Claude-PDF-Seitenlimit je Stufe. Die API erlaubt 100 Seiten (200k-Kontext,
-    Haiku) bzw. 600 (1M, Sonnet) — aber eine Handbuchseite kostet Text PLUS Bild,
-    gemessen ~2.700 Tokens (LOTR, 2026-11-21: 100 Seiten = 272k Tokens → 400).
-    Darum für Haiku 50 Seiten (≈135k + Prompt); die Pakete passen so auch für den
-    Sonnet-Fallback. Größere Handbücher werden in solche Pakete geteilt (split-pdf.ts). */
+/** Claude-PDF-Seitenlimit je Paket. Die API erlaubt 600 Seiten (1M-Kontext,
+    Sonnet) — aber eine Handbuchseite kostet Text PLUS Bild, gemessen ~2.700
+    Tokens (LOTR, 2026-11-21: 100 Seiten = 272k Tokens). 300 Seiten ≈ 840k
+    passen mit Prompt in 1M. Größere Handbücher werden in solche Pakete geteilt
+    (split-pdf.ts). */
 export const CLAUDE_TOKENS_JE_SEITE = 2_800;
-export function claudePdfMaxPages(provider: AiProvider): number {
-  return provider === "auto" ? 50 : 300;
-}
+export const CLAUDE_PDF_MAX_SEITEN = 300;
 
 /*
   Welche Anbieter stehen dem Nutzer zur Auswahl? Sind mehrere verfügbar, darf er
@@ -86,10 +75,8 @@ export function availableProviders(): AiProvider[] {
   const anthropicConfigured =
     Boolean(process.env.ANTHROPIC_API_KEY) || !lokalConfigured;
 
-  // Claude bietet zwei Stufen zur Wahl: "auto" (günstig, mit Sonnet-Fallback) und
-  // "anthropic" (immer Sonnet). Beide über denselben Key/Weg.
   const list: AiProvider[] = [];
-  if (anthropicConfigured) list.push("anthropic", "auto");
+  if (anthropicConfigured) list.push("anthropic");
   if (ollamaConfigured) list.push("ollama");
   if (mlxConfigured) list.push("mlx");
 
@@ -107,10 +94,7 @@ export function resolveProvider(formData: FormData): AiProvider {
   const raw = String(formData.get("provider") ?? "");
   const avail = availableProviders();
   if (
-    (raw === "anthropic" ||
-      raw === "auto" ||
-      raw === "ollama" ||
-      raw === "mlx") &&
+    (raw === "anthropic" || raw === "ollama" || raw === "mlx") &&
     avail.includes(raw)
   ) {
     return raw;

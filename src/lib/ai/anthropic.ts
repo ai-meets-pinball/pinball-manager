@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { AiError, type AiAnfrage, type AiRohantwort } from "@/lib/ai/types";
-import { anthropicModelFor, type AiProvider } from "@/lib/ai/provider";
+import { AiError, type AiAdapter, type AiAnfrage } from "@/lib/ai/types";
+import { SONNET_MODEL } from "@/lib/ai/provider";
 
 /*
   Claude-Adapter. Einzige Stelle, an der das Anthropic-SDK berührt wird —
@@ -86,10 +86,7 @@ function inhalt(anfrage: AiAnfrage): Anthropic.ContentBlockParam[] {
   return bloecke;
 }
 
-export async function anthropicAdapter(
-  provider: AiProvider,
-  anfrage: AiAnfrage,
-): Promise<AiRohantwort> {
+export const anthropicAdapter: AiAdapter = async (anfrage) => {
   // Ephemerer BYO-Schlüssel: nur für diesen Request, nie gespeichert/geloggt;
   // fällt auf den zentralen Env-Key zurück.
   const apiKey = anfrage.apiKey?.trim() || process.env.ANTHROPIC_API_KEY;
@@ -100,17 +97,13 @@ export async function anthropicAdapter(
     );
   }
 
-  const model = anfrage.model ?? anthropicModelFor(provider);
+  const model = anfrage.model ?? SONNET_MODEL();
   const client = new Anthropic({ apiKey, maxRetries: RETRIES });
 
   // Websuche ist ein Server-Tool: Claude sucht selbst, output_config erzwingt
-  // trotzdem unser JSON. Haiku (200k-Kontext) kann nur die einfache Variante.
+  // trotzdem unser JSON.
   const tools: Anthropic.ToolUnion[] = anfrage.websuche
-    ? [
-        provider === "auto"
-          ? { type: "web_search_20250305", name: "web_search", max_uses: 6 }
-          : { type: "web_search_20260209", name: "web_search", max_uses: 6 },
-      ]
+    ? [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }]
     : [];
 
   const messages: Anthropic.MessageParam[] = [
@@ -181,4 +174,4 @@ export async function anthropicAdapter(
     websucheGenutzt: Boolean(anfrage.websuche),
     nutzung,
   };
-}
+};

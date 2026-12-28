@@ -116,9 +116,14 @@ Nicht in 1a:
   danach leer. → Charge 3 kann wie geplant laufen.
 
 **Noch offen:**
-- **Art bei Legacy-Scans** vor Charge 3 per Seite 2–3 prüfen: die Stichprobe
-  (20 Zeilen, Spiel 20/20 richtig) fand ein „Handbuch", das in Wahrheit
-  Schaltpläne ist (Zaccaria Time Machine).
+- ~~**Art bei Legacy-Scans** vor Charge 3 per Seite 2–3 prüfen~~ — erledigt
+  2026-12-27 für die 111 offenen Zeilen der Charge 3 (99 waren schon
+  umgewandelt): Seiten 1–3 angesehen, nur Zaccaria Time Machine ist
+  Schaltplan (→ `übersprungen`). 7 PDFs liest pdf-lib nicht (Aladdin's
+  Castle, Little Joe, Skill Flight, Family Fun!, Super Nova, Aqualand,
+  Chance) — wie Bally BMX und Paragon jetzt `defekt (PDF nicht lesbar …)`,
+  auf der Admin-Seite ausgegraut. Sicherung:
+  `_katalog-vor-art-pruefung-2026-12-27.csv`.
 - **Handbuch-Lauf in der Admin-Oberfläche** (1.93, Design:
   docs/superpowers/specs/2026-11-22-handbuch-lauf-admin-design.md): Seite
   `/admin/handbuch-lauf`, nur im Dev-Betrieb und nur Super-Admin. Auswahl aus
@@ -169,6 +174,16 @@ Nicht in 1a:
     (zwei Tests angepasst). `next dev` schreibt außerdem eine `AGENTS.md`.
 
 ## Umgesetzt 12/2026 (Stand 2026-12-27)
+
+- **„Claude günstig (Auto)" entfernt** (Frank, 2.13). Die Stufe nahm zuerst
+  Haiku und schaltete nur bei leerem Ergebnis auf Sonnet — im LOTR-Vergleich
+  ließ Haiku zwei von fünf Paketen praktisch leer, alle 273 Handbücher liefen
+  über Sonnet. Claude heißt jetzt immer Sonnet: `AiProvider` ohne `"auto"`,
+  feste Paketgröße `CLAUDE_PDF_MAX_SEITEN` (300), Websuche immer
+  `web_search_20260209`, der Claude-Adapter hat dieselbe Form wie Ollama/MLX.
+  `ANTHROPIC_HAIKU_MODEL` entfällt. Entschieden im selben Zug: lokale Modelle
+  für Handbücher nicht weiterentwickeln; maxDuration 300 s bleibt (Hobby-Decke,
+  große Handbücher nur lokal über Admin → Handbuch-Lauf).
 
 - **Teilnehmende sehen die Ergebnisse über ihren Link** (2.11). Nach dem Ende
   einer Umfrage zeigt der persönliche Link `/u/<token>` statt „beendet" die
@@ -520,7 +535,7 @@ Nicht in 1a:
   große nur für die Minuten der Auswertung" (Frank hat zugestimmt). Probe:
   E2E gegen den echten Store (Upload → Lesen → Löschen, Store danach leer),
   dazu einmal echt lokal: 5-MB-PDF → privater Store → Claude → 4 Spulen
-  extrahiert, Store danach leer. Offen: ein echtes Handbuch auf Production.
+  extrahiert, Store danach leer. ~~Offen: ein echtes Handbuch auf Production~~ — entfällt (Frank, 2026-12-27): maxDuration 300 s ist die Decke des Hobby-Plans, große Handbücher (Sonnet 350–600 s) laufen nur lokal über Admin → Handbuch-Lauf.
 
 ## Umgesetzt 10/2026 (Stand 2026-10-15)
 

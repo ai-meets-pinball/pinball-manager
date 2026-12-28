@@ -7,8 +7,8 @@ import { FACT_COLUMNS } from "@/lib/validators";
   Die Extraktionskette als Ganzes — mit einem ECHTEN PDF, aber ohne Modell.
 
   Bisher war der Weg vom Upload bis zum gespeicherten Wissen nur mit einem
-  laufenden Claude/Ollama/MLX prüfbar; genau deshalb waren Abbruch, Abschneiden
-  und die Auto-Eskalation nie getestet. Hier läuft alles Echte mit —
+  laufenden Claude/Ollama/MLX prüfbar; genau deshalb waren Abbruch und
+  Abschneiden nie getestet. Hier läuft alles Echte mit —
   Datei-Prüfungen, prepareDocument samt pdf-lib, das Fortschritts-Protokoll,
   das Zusammenführen der Pakete — nur der Modellaufruf am Seam ist gefälscht
   und der Schreibzugriff abgefangen.
@@ -192,37 +192,6 @@ describe("Fehlerzustände am Seam", () => {
   });
 });
 
-describe("Auto-Eskalation", () => {
-  it("schaltet auf das starke Modell, wenn das günstige nichts fand", async () => {
-    generateJson
-      .mockResolvedValueOnce(antwort(mitSpulen([]))) // Haiku: leer
-      .mockResolvedValueOnce(antwort(mitSpulen([zeile("1")]))); // Sonnet: Treffer
-
-    const events = await lauf({ provider: "auto" });
-
-    expect(generateJson).toHaveBeenCalledTimes(2);
-    const hinweise = events
-      .filter((e): e is { type: "info"; message: string } => e.type === "info")
-      .map((e) => e.message);
-    expect(hinweise.join(" ")).toMatch(/schalte auf/);
-    // Der zweite Durchgang läuft mit einem erzwungenen Modell.
-    expect(generateJson.mock.calls[1][1].model).toBeTruthy();
-    expect(upsertModelKnowledge).toHaveBeenCalledTimes(1);
-  });
-
-  it("eskaliert NICHT, wenn schon der erste Durchgang etwas fand", async () => {
-    generateJson.mockResolvedValue(antwort(mitSpulen([zeile("1")])));
-    await lauf({ provider: "auto" });
-    expect(generateJson).toHaveBeenCalledTimes(1);
-  });
-
-  it("eskaliert nicht bei einem lokalen Anbieter", async () => {
-    generateJson.mockResolvedValue(antwort(mitSpulen([])));
-    await lauf({ provider: "ollama" });
-    expect(generateJson).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
   const n = (eingabe: number, ausgabe: number) => ({ eingabe, ausgabe });
   const nutzungIm = (events: { type: string }[], typ: string) =>
@@ -233,7 +202,8 @@ describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
       .mockResolvedValueOnce(antwort(mitSpulen([]), { nutzung: n(100, 10) }))
       .mockResolvedValueOnce(antwort(mitSpulen([zeile("1")]), { nutzung: n(300, 30) }));
 
-    expect(nutzungIm(await lauf({ provider: "auto" }), "done")).toEqual(n(400, 40));
+    // 301 Seiten = zwei Pakete (Paketgrenze 300) = zwei Modellaufrufe.
+    expect(nutzungIm(await lauf({ file: await pdfDatei(301) }), "done")).toEqual(n(400, 40));
   });
 
   it("zählt bezahlte, aber unbrauchbare und abgeschnittene Pakete mit", async () => {
@@ -243,9 +213,7 @@ describe("Verbrauch (Kostenbremse im Handbuch-Lauf)", () => {
       )
       .mockResolvedValueOnce(antwort(null, { abgeschnitten: true, nutzung: n(70, 7) }));
 
-    // Zwei Pakete: ein Text-PDF über der Paketgrenze wäre aufwendig — der
-    // Sonnet-Nachlauf bei „auto" ruft das Modell ebenfalls zweimal.
-    expect(nutzungIm(await lauf({ provider: "auto" }), "done")).toEqual(n(120, 12));
+    expect(nutzungIm(await lauf({ file: await pdfDatei(301) }), "done")).toEqual(n(120, 12));
   });
 
   it("trägt den Verbrauch auch im Fehler-Event, wenn der Lauf abbricht", async () => {

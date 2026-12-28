@@ -24,9 +24,8 @@ import { istPdf } from "@/lib/storage";
 
   Der Anbieter kommt hier nur noch als Wert vor, nicht als Verzweigung:
   prepare-document.ts übersetzt das PDF in Pakete, generate.ts spricht mit dem
-  Modell. Was hier bleibt, ist Extraktionswissen — Fortschritt melden, Pakete
-  zusammenführen, und bei „auto" mit dem stärkeren Modell nachlegen, wenn das
-  günstige nichts fand.
+  Modell. Was hier bleibt, ist Extraktionswissen — Fortschritt melden und
+  Pakete zusammenführen.
 
   Copyright-Leitplanken (PRD §6):
   - Upload nur mit Eigentums-/Rechtebestätigung (Attestation).
@@ -132,11 +131,6 @@ export function mergeFactResults(parts: ExtractResult[]): ExtractResult {
     merged[t].rows = ohneDubletten(t, merged[t].columns, alle);
   }
   return merged;
-}
-
-/** Hat ein Ergebnis überhaupt eine Zeile? */
-export function istLeer(r: ExtractResult): boolean {
-  return FACT_TYPES.every((t) => r[t].rows.length === 0);
 }
 
 /** Prompt für ein Paket: der feste Extraktionsauftrag plus, falls das Paket
@@ -446,26 +440,6 @@ export async function* extractManualFactsStream(opts: {
     });
     if (erste === "abort") return;
     parsed = mergeFactResults(erste);
-
-    // Auto-Eskalation: fand das günstige Modell KEINE einzige Tabelle, mit dem
-    // stärkeren Sonnet nachlegen (nur bei Provider "auto"). Kostet nur dann
-    // extra, wenn Haiku ohnehin nichts geliefert hätte. Das ist Extraktions-
-    // wissen — „das Ergebnis ist leer" weiß kein Anbieter-Adapter.
-    if (provider === "auto" && istLeer(parsed)) {
-      const stark = SONNET_MODEL();
-      yield {
-        type: "info",
-        message: `Günstiges Modell fand keine Tabellen — schalte auf ${stark} …`,
-      };
-      const zweite = yield* durchgang(provider, aufbereitung, {
-        apiKey,
-        model: stark,
-        prompt: extractPrompt,
-        verbrauch,
-      });
-      if (zweite === "abort") return;
-      parsed = mergeFactResults(zweite);
-    }
   }
 
   // Nur schreiben, wenn tatsächlich Tabellen gefunden wurden. Ein leerer Lauf soll

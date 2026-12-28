@@ -38,15 +38,13 @@ export {
   Nicht hier drin, mit Absicht:
   - Streaming/Fortschritt — das ist ein UI-Protokoll, kein Anbieter-Merkmal.
     manual-extract.ts ruft je Paket einmal auf und meldet selbst Fortschritt.
-  - Die „auto"-Eskalation (Haiku → Sonnet bei leerem Ergebnis) — „das Ergebnis
-    ist leer" ist Extraktionswissen, keine Anbieter-Eigenschaft.
   - Das Vorbereiten von PDFs — siehe prepare-document.ts.
 */
 
 function adapterFuer(provider: AiProvider): AiAdapter {
   if (provider === "ollama") return ollamaAdapter;
   if (provider === "mlx") return mlxAdapter;
-  return (anfrage) => anthropicAdapter(provider, anfrage);
+  return anthropicAdapter;
 }
 
 /** Ein Fehler NACH der Antwort des Modells — die Antwort ist bezahlt, also

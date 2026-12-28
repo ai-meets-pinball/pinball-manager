@@ -114,7 +114,7 @@ export async function generateRepairSuggestion(
   const eigenerSchluessel = darfEigenenSchluessel(user, await getKiInDerApp(user.id))
     ? String(formData.get("apiKey") ?? "")
     : "";
-  const cloud = provider === "anthropic" || provider === "auto";
+  const cloud = provider === "anthropic";
   if (cloud && !process.env.ANTHROPIC_API_KEY && !eigenerSchluessel) {
     return {
       error:
