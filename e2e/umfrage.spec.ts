@@ -7,7 +7,8 @@ import { BASE_URL, loginAs, USERS } from "./helpers/auth";
   Personen einladen (startet die Umfrage, sperrt die Fragen, räumt den Testlauf
   weg) → unangemeldet über den persönlichen Link Frage für Frage antworten →
   Auswertung ohne Namen, „mit Namen"-Frage mit Namen, Freitext → Feedback →
-  Erinnerung → Ende vorbei = beendet, neues Ende = läuft wieder.
+  Erinnerung → Ende vorbei = Ergebnisse für Teilnehmende, sonst beendet; neues
+  Ende = läuft wieder.
   Ohne RESEND_API_KEY (playwright.config.ts) scheitert der Versand; die
   Teilnahme bleibt — der Beleg ist die DB.
 */
@@ -238,9 +239,16 @@ test.describe("Umfragen", () => {
     await expect(page.getByText(`${USERS.outsider} — Versand fehlgeschlagen`)).toBeVisible();
   });
 
-  test("Ende vorbei → beendet; unbekannter Link → ungültig; neues Ende → läuft wieder", async ({ page }) => {
+  test("Ende vorbei → Ergebnisse oder beendet; unbekannter Link → ungültig; neues Ende → läuft wieder", async ({ page }) => {
     await sql`UPDATE umfragen SET endet_am = now() - interval '1 minute' WHERE id = ${umfrageId}`;
+    // Wer mitgemacht hat, sieht die Ergebnisse; wer nie geantwortet hat, nur „beendet".
     await page.goto(`/u/${memberToken}`);
+    await expect(page.getByText(/Danke fürs Mitmachen! Das sind die Ergebnisse/)).toBeVisible();
+    await expect(page.getByText("E2E Kernaussage")).toBeVisible();
+    const [outsider] = await sql`
+      SELECT t.token FROM umfrage_teilnahmen t JOIN "user" u ON u.id = t.user_id
+      WHERE t.umfrage_id = ${umfrageId} AND u.email = ${USERS.outsider}`;
+    await page.goto(`/u/${outsider.token}`);
     await expect(page.getByText("Diese Umfrage ist beendet. Danke!")).toBeVisible();
     await page.goto(`/u/${"0".repeat(48)}`);
     await expect(page.getByText("Dieser Link ist ungültig.")).toBeVisible();
