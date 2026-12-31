@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, Camera, X } from "lucide-react";
 import { UrheberHinweis } from "@/components/ui/urheber-hinweis";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,20 +19,33 @@ import {
   Jedes Foto geht sofort direkt in den Speicher (components/blob-upload.tsx);
   das Formular trägt nur die URLs (`bildUrl`). Solange eines lädt, ist das
   Absenden gesperrt.
+
+  Beim Bearbeiten stehen die schon gespeicherten Fotos (`vorhanden`) davor und
+  zählen zur Höchstzahl. Entfernen merkt sich nur die id (`bildEntfernt`) —
+  gelöscht wird erst beim Speichern (updateFault).
 */
 export function BildFeld({
   kontext,
+  vorhanden = [],
 }: {
   /** Wo gemeldet wird — davon hängt ab, wer hochladen darf. */
   kontext: Omit<UploadKontext, "zweck">;
+  /** Fotos, die schon am Fehler hängen (nur beim Bearbeiten). */
+  vorhanden?: { id: string; url: string }[];
 }) {
   const pickRef = useRef<HTMLInputElement>(null);
-  const up = useBlobUpload({ ...kontext, zweck: "fehlerfoto" });
-  const voll = up.dateien.length >= up.maxAnzahl;
+  const [entfernt, setEntfernt] = useState<string[]>([]);
+  const bleibend = vorhanden.filter((b) => !entfernt.includes(b.id));
+  const up = useBlobUpload({ ...kontext, zweck: "fehlerfoto" }, bleibend.length);
+  const anzahl = bleibend.length + up.dateien.length;
+  const voll = anzahl >= up.maxAnzahl;
 
   return (
     <div className="space-y-2">
       <UploadUrls name="bildUrl" dateien={up.dateien} />
+      {entfernt.map((id) => (
+        <input key={id} type="hidden" name="bildEntfernt" value={id} />
+      ))}
       <UploadSperre laedt={up.laedt} />
       {/* Zum Auswählen/Aufnehmen (Kamera oder Galerie). */}
       <input
@@ -49,6 +62,23 @@ export function BildFeld({
       />
 
       <div className="flex flex-wrap gap-2">
+        {bleibend.map((b) => (
+          <div
+            key={b.id}
+            className="relative h-20 w-20 overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={b.url} alt="Gespeichertes Foto" className="h-full w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => setEntfernt((alt) => [...alt, b.id])}
+              aria-label="Gespeichertes Foto entfernen"
+              className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
         {up.dateien.map((d) => (
           <div
             key={d.id}
@@ -94,7 +124,7 @@ export function BildFeld({
         ) : null}
       </div>
       <p className="text-xs text-[var(--color-muted)]">
-        {up.dateien.length}/{up.maxAnzahl} Bilder{voll ? " (Maximum erreicht)" : ""}
+        {anzahl}/{up.maxAnzahl} Bilder{voll ? " (Maximum erreicht)" : ""}
         {up.laedt ? " · wird hochgeladen …" : ""}
       </p>
       {up.hinweis ? (
@@ -103,7 +133,7 @@ export function BildFeld({
       {up.fehlgeschlagen ? (
         <p className="text-xs text-[var(--color-danger)]">
           Ein Foto konnte nicht hochgeladen werden — entfernen und erneut wählen.
-          Ohne das Foto lässt sich trotzdem melden.
+          Ohne das Foto lässt sich trotzdem speichern.
         </p>
       ) : null}
       <UrheberHinweis />

@@ -173,7 +173,14 @@ Nicht in 1a:
     `getByRole("status")` ohne Filter trifft in der E2E-Suite zwei Elemente
     (zwei Tests angepasst). `next dev` schreibt außerdem eine `AGENTS.md`.
 
-## Umgesetzt 12/2026 (Stand 2026-12-27)
+## Umgesetzt 12/2026 (Stand 2026-12-31)
+
+- **Fotos am Fehler nachträglich ändern** (Feedback Averell, 2.14). Das
+  Bearbeiten-Formular zeigt die vorhandenen Fotos (× entfernt sie beim
+  Speichern) und nimmt neue an; vorhandene und neue zählen zusammen gegen die
+  Höchstzahl 5 (`lib/fehler-fotos.ts`). Entfernte Dateien löscht der nächtliche
+  Aufräum-Job. Keine Migration. Fotos an der Reparatur selbst: bewusst nicht
+  gebaut (bräuchte eine eigene Tabelle).
 
 - **„Claude günstig (Auto)" entfernt** (Frank, 2.13). Die Stufe nahm zuerst
   Haiku und schaltete nur bei leerem Ergebnis auf Sonnet — im LOTR-Vergleich

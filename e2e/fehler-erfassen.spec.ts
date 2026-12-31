@@ -172,6 +172,41 @@ test.describe("Fehler erfassen", () => {
     expect(r.kategorie).toBe("Elektronik");
   });
 
+  test("Fotos beim Bearbeiten ergänzen und entfernen (Feedback Averell)", async ({ page }) => {
+    const faultId = await addFault({ machineId, beschreibung: "E2E Fotos nachträglich" });
+    const fotos = () => sql`SELECT url FROM fault_images WHERE fault_id = ${faultId} ORDER BY created_at`;
+    // Vier Fotos hängen schon dran (nur Zeilen, keine Dateien) — eins ist noch frei.
+    for (const n of [1, 2, 3, 4]) {
+      await sql`INSERT INTO fault_images (fault_id, url, created_at)
+        VALUES (${faultId}, ${`https://example.invalid/alt-${n}.png`}, now() - ${10 - n} * interval '1 minute')`;
+    }
+    await loginAs(page, USERS.owner);
+    await page.goto(`/machines/${machineId}/faults/${faultId}/edit`);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("4/5 Bilder")).toBeVisible();
+
+    // Zwei gewählt, nur eins passt noch.
+    const datei = { name: "neu.png", mimeType: "image/png", buffer: PNG };
+    await page.locator('input[type="file"][accept="image/*"]').setInputFiles([datei, datei]);
+    await expect(page.getByText("5/5 Bilder (Maximum erreicht)")).toBeVisible();
+    await expect(page.locator('input[name="bildUrl"]')).toHaveCount(1, { timeout: 30_000 });
+    hochgeladen.push(await page.locator('input[name="bildUrl"]').inputValue());
+
+    // Das erste alte entfernen: erst beim Speichern wirksam.
+    await page.getByRole("button", { name: "Gespeichertes Foto entfernen" }).first().click();
+    await expect(page.getByText("4/5 Bilder")).toBeVisible();
+    expect(await fotos()).toHaveLength(4);
+
+    await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
+    await page.waitForURL((u) => u.pathname === `/machines/${machineId}`);
+    expect((await fotos()).map((f) => f.url)).toEqual([
+      "https://example.invalid/alt-2.png",
+      "https://example.invalid/alt-3.png",
+      "https://example.invalid/alt-4.png",
+      hochgeladen.at(-1),
+    ]);
+  });
+
   test("Übersicht: offene Fehler mit Reparatur, Bearbeiten und Löschen", async ({ page }) => {
     await addFault({ machineId, beschreibung: "E2E Ball hängt am Scoop" });
     await loginAs(page, USERS.owner);

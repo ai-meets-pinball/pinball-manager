@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -10,7 +10,8 @@ import { isClubMember, requireMachineWrite } from "@/lib/session";
 import { mitStatusNachzug } from "@/db/machine-status-core";
 import { benachrichtigeUeberNeuenFehler } from "@/db/whatsapp-benachrichtigung";
 import { maileEigentuemerUeberNeuenFehler } from "@/db/fehler-mail-benachrichtigung";
-import { mitFassungen, uebernehmeUploads } from "@/lib/storage";
+import { pruefeFotoAenderung } from "@/lib/fehler-fotos";
+import { MAX_FAULT_IMAGES, mitFassungen, uebernehmeUploads } from "@/lib/storage";
 import { faultEditSchema, faultSchema } from "@/lib/validators";
 import type { FormState } from "@/db/actions/form-state";
 
@@ -139,7 +140,7 @@ export async function updateFault(
 ): Promise<FormState> {
   const machineId = String(formData.get("machineId"));
   const id = String(formData.get("id"));
-  await requireMachineWrite(machineId);
+  const { user } = await requireMachineWrite(machineId);
 
   const parsed = faultEditSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -152,8 +153,36 @@ export async function updateFault(
   );
   if ("error" in melder) return { error: melder.error };
 
-  await mitStatusNachzug(machineId, (tx) =>
-    tx
+  // Der Fehler muss zu DIESER Maschine gehören — nur für sie ist das
+  // Schreibrecht geprüft; sonst hingen neue Fotos an einem fremden Fehler.
+  const fault = await db.query.faults.findFirst({
+    where: and(eq(faults.id, id), eq(faults.machineId, machineId)),
+    columns: { id: true },
+  });
+  if (!fault) return { error: "Fehler nicht gefunden." };
+
+  // Fotos wie beim Anlegen zuerst prüfen — schlägt es fehl, bleibt alles, wie es war.
+  const vorhanden = await db
+    .select({ id: faultImages.id })
+    .from(faultImages)
+    .where(eq(faultImages.faultId, id));
+  const aenderung = pruefeFotoAenderung({
+    vorhanden: vorhanden.map((f) => f.id),
+    entfernt: formData.getAll("bildEntfernt").map(String),
+    neu: formData.getAll("bildUrl").length,
+    max: MAX_FAULT_IMAGES,
+  });
+  if ("error" in aenderung) return { error: aenderung.error };
+  let urls: string[];
+  try {
+    urls = await uebernehmeUploads("fehlerfoto", user.id, formData.getAll("bildUrl"));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  const fotos = await mitFassungen("fehlerfoto", urls);
+
+  await mitStatusNachzug(machineId, async (tx) => {
+    await tx
       .update(faults)
       .set({
         beschreibung: parsed.data.beschreibung,
@@ -162,8 +191,17 @@ export async function updateFault(
         status: parsed.data.status,
         ...melder.werte,
       })
-      .where(and(eq(faults.id, id), eq(faults.machineId, machineId))),
-  );
+      .where(and(eq(faults.id, id), eq(faults.machineId, machineId)));
+    // Nur die Zeilen — die Dateien räumt der nächtliche Job weg (lib/verwaiste-uploads).
+    if (aenderung.entfernen.length > 0) {
+      await tx.delete(faultImages).where(inArray(faultImages.id, aenderung.entfernen));
+    }
+    if (fotos.length > 0) {
+      await tx.insert(faultImages).values(
+        fotos.map((f) => ({ faultId: id, url: f.url, kleinUrl: f.klein, mittelUrl: f.mittel })),
+      );
+    }
+  });
 
   revalidatePath(`/machines/${machineId}`);
   redirect(`/machines/${machineId}`);

@@ -49,12 +49,15 @@ export function FaultForm({
   machineId,
   fault,
   melder,
+  fotos,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   machineId: string;
   fault?: FaultValues;
   /** Nur beim Bearbeiten: „Gemeldet von" wird wählbar (Feedback 09/2026). */
   melder?: Melder;
+  /** Nur beim Bearbeiten: die Fotos, die schon am Fehler hängen. */
+  fotos?: { id: string; url: string }[];
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(
     action,
@@ -144,14 +147,11 @@ export function FaultForm({
         </div>
       ) : null}
 
-      {/* Fotos nur beim ANLEGEN (beim Melden); Bearbeiten ändert nur die Daten.
-          Kein <label> drumherum — sonst öffnet der Klick den Dialog doppelt. */}
-      {!fault ? (
-        <div className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Fotos (optional)</span>
-          <BildFeld kontext={{ machineId }} />
-        </div>
-      ) : null}
+      {/* Kein <label> drumherum — sonst öffnet der Klick den Dialog doppelt. */}
+      <div className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">Fotos (optional)</span>
+        <BildFeld kontext={{ machineId }} vorhanden={fotos} />
+      </div>
 
       {state.error ? (
         <p className="text-sm text-[var(--color-danger)]">{state.error}</p>

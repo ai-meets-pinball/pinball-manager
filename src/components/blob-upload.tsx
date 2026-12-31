@@ -56,7 +56,8 @@ function endungFuer(typ: string, file: File): string {
   return typ.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
 }
 
-export function useBlobUpload(kontext: UploadKontext) {
+/** `belegt` = Plätze, die schon gespeicherte Dateien einnehmen (Bearbeiten). */
+export function useBlobUpload(kontext: UploadKontext, belegt = 0) {
   const regel = UPLOAD_ZWECKE[kontext.zweck];
   const [dateien, setDateien] = useState<UploadDatei[]>([]);
   const [hinweis, setHinweis] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function useBlobUpload(kontext: UploadKontext) {
 
     // Eine Datei je Feld: die neue ersetzt die alte.
     const einzeln = regel.maxAnzahl === 1;
-    const platz = einzeln ? 1 : Math.max(0, regel.maxAnzahl - dateien.length);
+    const platz = einzeln ? 1 : Math.max(0, regel.maxAnzahl - belegt - dateien.length);
     const neu: UploadDatei[] = passend.slice(0, platz).map((file) => ({
       id: crypto.randomUUID(),
       file,

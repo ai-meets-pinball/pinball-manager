@@ -4,7 +4,8 @@ import { FaultForm } from "@/components/fault-form";
 import { updateFault } from "@/db/actions/faults";
 import { PageHeader } from "@/components/ui/page-header";
 import { db } from "@/db";
-import { faults, machines, roleAssignments, user } from "@/db/schema";
+import { faultImages, faults, machines, roleAssignments, user } from "@/db/schema";
+import { listenFoto } from "@/lib/foto";
 import { requireMachineWrite } from "@/lib/session";
 
 export default async function EditFaultPage({
@@ -47,6 +48,12 @@ export default async function EditFaultPage({
     if (bisher) optionen.unshift({ userId: bisher.id, name: bisher.name });
   }
 
+  const fotos = await db
+    .select({ id: faultImages.id, url: faultImages.url, klein: faultImages.kleinUrl })
+    .from(faultImages)
+    .where(eq(faultImages.faultId, faultId))
+    .orderBy(faultImages.createdAt);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -58,6 +65,7 @@ export default async function EditFaultPage({
         action={updateFault}
         machineId={id}
         fault={fault}
+        fotos={fotos.map((f) => ({ id: f.id, url: listenFoto(f.url, f.klein)! }))}
         melder={{
           optionen,
           userId: fault.gemeldetVon,
